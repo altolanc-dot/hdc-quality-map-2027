@@ -1373,6 +1373,27 @@ function TrendSpark({ values }) {
     {pts.map((q,i)=>(<circle key={i} cx={q[0]} cy={q[1]} r={i===pts.length-1?3:2} fill={i===pts.length-1?"#4f5ba6":"#fff"} stroke="#4f5ba6" strokeWidth="1.5" />))}
   </svg>);
 }
+function MemberTrend({ name, current }) {
+  const [trend, setTrend] = useState(null);
+  useEffect(()=>{ let alive=true; dbGet('settings','trend2027').then(d=>{ if(alive) setTrend(d||{}); }).catch(()=>{ if(alive) setTrend({}); }); return ()=>{ alive=false; }; },[]);
+  const mk=trendMonthKey();
+  const months=Object.keys(trend||{}).sort();
+  const vals=months.map(m=>{ const v=((trend[m]||{}).members||{})[name]; return m===mk&&current!=null?current:v; });
+  const pts=months.map((m,i)=>({m,v:vals[i]})).filter(x=>x.v!=null);
+  if(!trend) return null;
+  if(pts.length<2) return <div style={{fontSize:"9px",color:"#8b93a8",textAlign:"right",maxWidth:"110px",lineHeight:1.4}}>월별 추이<br/>다음 달부터 표시</div>;
+  const W=140,H=40,pad=4;
+  const xy=pts.map((q,i)=>[pad+((W-2*pad)*i)/(pts.length-1),H-pad-((H-2*pad)*Math.max(0,Math.min(100,q.v)))/100]);
+  return (
+    <div style={{width:"140px"}}>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{width:"140px",height:"40px",display:"block"}}>
+        <polyline fill="none" stroke="#4f5ba6" strokeWidth="2" strokeLinejoin="round" points={xy.map(q=>q.join(",")).join(" ")} />
+        {xy.map((q,i)=>(<circle key={i} cx={q[0]} cy={q[1]} r={i===xy.length-1?3:2} fill={i===xy.length-1?"#4f5ba6":"#fff"} stroke="#4f5ba6" strokeWidth="1.5" />))}
+      </svg>
+      <div style={{display:"flex",justifyContent:"space-between",fontSize:"9px",color:"#6b7385"}}><span>{trendLabel(pts[0].m)}</span><span>{trendLabel(pts[pts.length-1].m)}</span></div>
+    </div>
+  );
+}
 function TrendModal({ trend, allData, onClose }) {
   const months=Object.keys(trend).sort();
   const partKeys=Object.keys(MEMBERS);
@@ -2308,9 +2329,12 @@ export default function App() {
                         <div style={{fontSize:"20px",fontWeight:"800",color:"#1b1f4b"}}>{member.name}</div>
                         <div style={{fontSize:"10px",color:"#5b6491"}}>전략 {member.전략}점 · 업무 {member.업무}점 · 합계 {member.전략+member.업무}점</div>
                       </div>
-                      <div style={{textAlign:"right"}}>
-                        <div style={{fontSize:"22px",fontWeight:"800",color:rateColor(totalRate)}}>{totalRate}<span style={{fontSize:"11px"}}>%</span></div>
-                        <div style={{fontSize:"10px",color:"#5b6491"}}>{실적합}/{배점합}점</div>
+                      <div style={{display:"flex",alignItems:"center",gap:"18px"}}>
+                        <MemberTrend name={member.name} current={totalRate} />
+                        <div style={{textAlign:"right"}}>
+                          <div style={{fontSize:"22px",fontWeight:"800",color:rateColor(totalRate)}}>{totalRate}<span style={{fontSize:"11px"}}>%</span></div>
+                          <div style={{fontSize:"10px",color:"#5b6491"}}>{실적합}/{배점합}점</div>
+                        </div>
                       </div>
                     </div>
                     <div style={{height:"7px",background:"#dfe3ec",borderRadius:"4px",marginBottom:"14px",overflow:"hidden"}}>
