@@ -2263,6 +2263,9 @@ export default function App() {
           </div>
         </div>
         <div style={{display:"flex",gap:"6px",alignItems:"center"}}>
+          <a href="https://hdc-quality-app.vercel.app" target="_blank" rel="noopener noreferrer" title="2026년 품질팀 업무맵 열기 (새 탭)"
+            style={{display:"flex",alignItems:"center",gap:"5px",padding:"5px 14px",background:"rgba(255,255,255,0.16)",border:"1px solid rgba(255,255,255,0.35)",borderRadius:"16px",color:"#fff",fontSize:"11px",fontWeight:"700",textDecoration:"none",cursor:"pointer"}}>26년 품질팀 업무맵 ↗</a>
+          <div style={{width:"1px",height:"20px",background:"rgba(255,255,255,0.25)"}} />
           {/* 전략: 파란 버튼, 업무: 초록 버튼, 개인: 브라운 버튼 */}
           {[
             {cat:"전략", bg:"rgba(255,255,255,0.16)", border:"rgba(255,255,255,0.35)"},
