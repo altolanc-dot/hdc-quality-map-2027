@@ -1250,16 +1250,16 @@ function WorkPanel({ name, partColor, workData, setWorkData, reqData, setReqData
           <div style={{fontSize:"14px",fontWeight:"700",color:"#1f2540",display:"flex",alignItems:"center",gap:"6px"}}>
             <span style={{fontSize:"16px"}}>📌</span> 업무 현황
           </div>
-          <button onClick={()=>{ setForm({...EMPTY_FORM,접수일:today}); setEditIdx(null); setShowForm(v=>!v); }} style={{padding:"4px 12px",background:showForm?"#e3e6ee":"#e3e6ee",color:"#1f2540",border:"1px solid #e3e6ee",borderRadius:"8px",fontSize:"11px",fontWeight:"700",cursor:"pointer"}}>{showForm?"✕ 닫기":"+ 신규 업무"}</button>
+          <button onClick={()=>{ setForm({...EMPTY_FORM,접수일:today}); setEditIdx(null); setShowForm(v=>!v); }} style={{padding:"4px 12px",background:showForm?"#6b7385":"#4f5ba6",color:"#fff",border:"none",borderRadius:"8px",fontSize:"11px",fontWeight:"700",cursor:"pointer"}}>{showForm?"✕ 닫기":"+ 신규 업무"}</button>
         </div>
         <ReqSection name={name} reqData={reqData} setReqData={setReqData} partColor="#4f5ba6" />
         <div style={{position:"relative",marginBottom:"6px"}}>
-          <input value={searchQuery} onChange={e=>setSearch(e.target.value)} placeholder="업무명, 요청부서, 리뷰 검색..." style={{width:"100%",padding:"5px 28px 5px 8px",border:"1px solid #e3e6ee",borderRadius:"6px",fontSize:"11px",color:"#e2e8f0",background:"#f3f4f8",boxSizing:"border-box",outline:"none"}} />
+          <input value={searchQuery} onChange={e=>setSearch(e.target.value)} placeholder="업무명, 요청부서, 리뷰 검색..." style={{width:"100%",padding:"5px 28px 5px 8px",border:"1px solid #e3e6ee",borderRadius:"6px",fontSize:"11px",color:"#1f2540",background:"#fff",boxSizing:"border-box",outline:"none"}} />
           {searchQuery&&<button onClick={()=>setSearch("")} style={{position:"absolute",right:"6px",top:"50%",transform:"translateY(-50%)",background:"none",border:"none",cursor:"pointer",color:"#94a3b8",fontSize:"13px"}}>✕</button>}
         </div>
         <div style={{display:"flex",gap:"4px",flexWrap:"wrap"}}>
           {["전체",...상태목록].map(s=>{ const cnt=s==="전체"?tasks.length:(counts[s]||0); const isA=filterState===s;
-            return <button key={s} onClick={()=>setFilter(s)} style={{padding:"2px 8px",border:"none",borderRadius:"8px",cursor:"pointer",fontSize:"9px",fontWeight:isA?"700":"400",background:isA?(s==="전체"?"#e3e6ee":(상태배경[s]||"#e3e6ee")):"#e3e6ee",color:isA?(s==="전체"?"#2f3764":(상태색[s]||"#2f3764")):"#e3e6ee"}}>{s} ({cnt})</button>; })}
+            return <button key={s} onClick={()=>setFilter(s)} style={{padding:"2px 8px",borderRadius:"8px",cursor:"pointer",fontSize:"9px",fontWeight:isA?"700":"400",background:isA?(s==="전체"?"#dfe3f7":(상태배경[s]||"#dfe3f7")):"#f3f4f8",border:isA?"none":"1px solid #e3e6ee",color:isA?(s==="전체"?"#2f3764":(상태색[s]||"#2f3764")):"#4b5563"}}>{s} ({cnt})</button>; })}
         </div>
       </div>
 
@@ -2127,7 +2127,7 @@ export default function App() {
   return (
     <div style={{fontFamily:"'Noto Sans KR','Malgun Gothic',sans-serif",background:"#f8f9fc",color:"#3b2a1a",display:"flex",flexDirection:"column",position:"fixed",top:0,left:0,right:0,bottom:0,overflow:"hidden",boxSizing:"border-box"}}>
       {/* 헤더 */}
-      <div style={{background:"linear-gradient(135deg,#2f3a7a,#4553a0)",borderBottom:"1px solid #2f3a7a",padding:"12px 28px",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0}}>
+      <div style={{background:"linear-gradient(135deg,#161d4a,#243069)",borderBottom:"1px solid #161d4a",padding:"12px 28px",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0}}>
         <div style={{display:"flex",alignItems:"center",gap:"12px"}}>
           <div style={{width:"4px",height:"28px",background:"linear-gradient(#f97316,#fb923c)",borderRadius:"2px",boxShadow:"0 0 8px #f9731680"}} />
           <div onClick={()=>setActiveTab("dashboard")} style={{cursor:"pointer"}}
