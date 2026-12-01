@@ -1602,24 +1602,26 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
                           onMouseLeave={e=>{ e.currentTarget.style.background="#fff"; e.currentTarget.style.borderColor="#dfe3f7"; e.currentTarget.style.transform="none"; }}
                           style={{display:"flex",alignItems:"center",gap:"9px",padding:"8px",border:"1px solid #dfe3f7",borderRadius:"8px",background:"#fff",cursor:"pointer",minHeight:fs(52,3.8,92),boxSizing:"border-box",transition:"all 0.12s"}}>
                           <img src={PHOTOS[r.name]} alt={r.name} style={{width:fs(30,2.42,58),height:fs(38,3.05,73),objectFit:"cover",borderRadius:"4px",border:"1px solid #c3c9ef",flexShrink:0}} />
-                          <div style={{minWidth:0,flex:1,display:"flex",alignItems:"center",flexWrap:"nowrap",columnGap:fs(8,0.9,16)}}>
-                            <div style={{display:"flex",alignItems:"center",gap:"5px",flexShrink:0}}>
-                              <span style={{fontSize:fs(12,0.95,21),fontWeight:"800",color:"#1b1f4b",whiteSpace:"nowrap"}}>{r.name}</span>
-                              {r.role&&<span style={{fontSize:fs(7,0.47,11),fontWeight:"700",color:pd.color,background:pd.color+"18",border:`1px solid ${pd.color}50`,padding:"0 6px",borderRadius:"8px"}}>{r.role}</span>}
-                              {r.note&&<span style={{fontSize:fs(7,0.47,11),fontWeight:"700",color:"#78716c",background:"#e7e5e4",padding:"0 6px",borderRadius:"8px"}}>{r.note}</span>}
+                          <div style={{minWidth:0,flex:1,display:"flex",alignItems:"center",justifyContent:"space-between",columnGap:fs(8,0.9,16)}}>
+                            <div style={{display:"flex",flexDirection:"column",gap:"3px",flexShrink:0}}>
+                              <div style={{display:"flex",alignItems:"center",gap:"5px",whiteSpace:"nowrap"}}>
+                                <span style={{fontSize:fs(12,0.95,21),fontWeight:"800",color:"#1b1f4b"}}>{r.name}</span>
+                                {r.role&&<span style={{fontSize:fs(7,0.47,11),fontWeight:"700",color:pd.color,background:pd.color+"18",border:`1px solid ${pd.color}50`,padding:"0 6px",borderRadius:"8px"}}>{r.role}</span>}
+                                {r.note&&<span style={{fontSize:fs(7,0.47,11),fontWeight:"700",color:"#78716c",background:"#e7e5e4",padding:"0 6px",borderRadius:"8px"}}>{r.note}</span>}
+                              </div>
+                              <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px",whiteSpace:"nowrap"}}>
+                                <span style={{fontSize:fs(8,0.53,12),color:"#4b5580"}}>업데이트</span>
+                                <b style={{fontSize:fs(12,0.95,21),fontWeight:"800",color:"#2f3764",lineHeight:1.1}}>{ld.replace("-","/")}</b>
+                              </span>
                             </div>
-                            <div style={{flex:1,minWidth:0,display:"flex",alignItems:"baseline",justifyContent:"space-between",flexWrap:"nowrap",columnGap:fs(6,0.6,12),whiteSpace:"nowrap"}}>
+                            <div style={{display:"flex",alignItems:"baseline",justifyContent:"flex-end",columnGap:fs(10,1.2,24),whiteSpace:"nowrap"}}>
                               <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px"}}>
                                 <span style={{fontSize:fs(8,0.53,12),color:"#4b5580"}}>목표달성</span>
-                                <b style={{fontSize:fs(13,1.05,24),fontWeight:"800",color:rc(rate),lineHeight:1.1}}>{rate}%</b>
+                                <b style={{fontSize:fs(12,0.95,21),fontWeight:"800",color:rc(rate),lineHeight:1.1}}>{rate}%</b>
                               </span>
                               <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px"}}>
                                 <span style={{fontSize:fs(8,0.53,12),color:"#4b5580"}}>업무</span>
-                                <b style={{fontSize:fs(13,1.05,24),fontWeight:"800",color:tasks.filter(t=>t.상태!=="완료").length>0?"#c0703a":"#2f6b4f",lineHeight:1.1}}>{tasks.filter(t=>t.상태!=="완료").length}</b>
-                              </span>
-                              <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px"}}>
-                                <span style={{fontSize:fs(8,0.53,12),color:"#4b5580"}}>업데이트</span>
-                                <b style={{fontSize:fs(13,1.05,24),fontWeight:"800",color:"#2f3764",lineHeight:1.1}}>{ld.replace("-","/")}</b>
+                                <b style={{fontSize:fs(12,0.95,21),fontWeight:"800",color:tasks.filter(t=>t.상태!=="완료").length>0?"#c0703a":"#2f6b4f",lineHeight:1.1}}>{tasks.filter(t=>t.상태!=="완료").length}</b>
                               </span>
                             </div>
                           </div>
