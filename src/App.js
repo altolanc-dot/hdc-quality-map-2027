@@ -1549,7 +1549,7 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
       <div style={{padding:"6px 16px 4px",flexShrink:0}}>
         <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"6px"}}>
           <div style={{width:"3px",height:"14px",background:"#3b4482",borderRadius:"2px"}} />
-          <span style={{fontSize:"11px",fontWeight:"700",color:"#1b1f4b",letterSpacing:"0.5px"}}>2027 품질관리팀 업무맵</span>
+          <span style={{fontSize:"11px",fontWeight:"700",color:"#1b1f4b",letterSpacing:"0.5px"}}>2027 개인별 목표 및 업무 맵</span>
           <span style={{display:"inline-flex",gap:"5px",alignItems:"center"}}>
             <span style={{fontSize:"10px",fontWeight:"800",color:"#3b4482",background:"#e3e7f5",padding:"1px 9px",borderRadius:"8px"}}>TO {partKeys.reduce((a,k)=>a+ORG27[k].to,0)}</span>
             <span style={{fontSize:"10px",fontWeight:"800",color:"#3b4482",background:"#e3e7f5",padding:"1px 9px",borderRadius:"8px"}}>PO {partKeys.reduce((a,k)=>a+ORG27[k].roster.filter(r=>!r.vacant).length,0)}</span>
@@ -2089,7 +2089,7 @@ export default function App() {
             onMouseLeave={e=>{ e.currentTarget.querySelector('.title-text').style.opacity="1"; e.currentTarget.querySelector('.title-hint').style.opacity="0"; }}>
             <div style={{fontSize:"10px",letterSpacing:"4px",color:"#a5b4fc",textTransform:"uppercase",fontWeight:"600"}}>2027</div>
             <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
-              <div className="title-text" style={{fontSize:"16px",fontWeight:"700",color:"#f0f6fc",letterSpacing:"0.3px",transition:"opacity 0.15s"}}>품질관리팀 업무맵</div>
+              <div className="title-text" style={{fontSize:"16px",fontWeight:"700",color:"#f0f6fc",letterSpacing:"0.3px",transition:"opacity 0.15s"}}>품질팀 업무맵</div>
               <div className="title-hint" style={{fontSize:"10px",color:"rgba(255,255,255,0.5)",opacity:0,transition:"opacity 0.15s",whiteSpace:"nowrap"}}>📊 대시보드로 이동</div>
             </div>
           </div>
