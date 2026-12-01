@@ -138,20 +138,23 @@ const calcRate  = goals => {
 };
 
 // ── 2027 목표 정의 (전략/업무/개인 목표를 화면에서 등록 → 담당자 개인 목표에 자동 반영) ──
+// 화면 폭(vw)에 연동되는 글자·이미지 크기 (최소~최대 제한)
+const fs = (min, vw, max) => `clamp(${min}px, ${vw}vw, ${max}px)`;
 const GOALDEFS_PATH = ['settings','goalDefs2027'];
 const CAT_ORDER = {전략:0,업무:1,개인:2};
-const defsToGroups = (defs, cat) => (defs||[]).filter(d=>d.cat===cat).map(d=>({id:d.id,label:d.title,score:d.total||null,desc:d.desc||"",match:t=>t===d.title}));
+const defsToGroups = (defs, cat) => (defs||[]).filter(d=>d.cat===cat).map(d=>({id:d.id,label:d.title,score:null,desc:d.desc||"",match:t=>t===d.title}));
+// 팀원이 자기 페이지에서 목표를 선택(on)하고 팀원 목표(내용)·배점·실적을 입력 → saved[name][defId]
 const buildAllData = (defs, saved) => {
   const sortedDefs = [...(defs||[])].sort((a,b)=>(CAT_ORDER[a.cat]??9)-(CAT_ORDER[b.cat]??9));
   const out = {};
   Object.entries(MEMBERS).forEach(([pk,pd])=>{
     out[pk] = pd.members.map(m=>{
-      const goals = sortedDefs.filter(d=>(d.owners||[]).some(o=>o.name===m.name)).map(d=>{
-        const o = d.owners.find(o=>o.name===m.name); const sv = (saved&&saved[m.name]&&saved[m.name][d.id])||{};
-        return {cat:d.cat,과제:d.title,내용:d.desc||"",배점:Number(o.score)||0,gid:d.id,실적:sv.실적||0,비고:sv.비고||"",결과:sv.결과||""};
+      const goals = sortedDefs.filter(d=>saved&&saved[m.name]&&saved[m.name][d.id]&&saved[m.name][d.id].on).map(d=>{
+        const sv = saved[m.name][d.id];
+        return {cat:d.cat,과제:d.title,desc:d.desc||"",내용:sv.내용||"",배점:Number(sv.배점)||0,gid:d.id,실적:sv.실적||0,비고:sv.비고||"",결과:sv.결과||""};
       });
       const sum = c => goals.filter(g=>g.cat===c).reduce((t,g)=>t+g.배점,0);
-      return {...m, goals, 전략:sum("전략"), 업무:sum("업무"), 개인:sum("개인")};
+      return {...m, goals, 전략:sum("전략"), 업무:sum("업무"), 개인:0};
     });
   });
   return out;
@@ -264,97 +267,59 @@ function MemberGoalPopup({ memberName, cat, groupLabel, groupMatch, allData, onC
   );
 }
 
-// ── 목표 등록/관리 모달 (전략·업무·개인) ─────────────────────
-function GoalDefModal({ initialCat, defs, saveDefs, onClose }) {
-  const [cat, setCat]   = useState(initialCat||"전략");
+// ── 목표 등록/관리 모달 (전략·업무) — 등록은 목표명·설명만, 담당/배점/팀원목표는 팀원이 개인 화면에서 입력 ──
+function GoalDefModal({ initialCat, defs, saveDefs, allData, onClose }) {
+  const [cat, setCat]   = useState(initialCat==="업무"?"업무":"전략");
   const [form, setForm] = useState(null);
-  const [bulk, setBulk] = useState("");
   const [err, setErr]   = useState("");
-  const colorOf = c => c==="전략"?"#2563ab":c==="업무"?"#166534":"#8b5e3c";
+  const colorOf = c => c==="전략"?"#2563ab":"#166534";
   const color = colorOf(cat);
   const list = defs.filter(d=>d.cat===cat);
   const inp = {width:"100%",padding:"6px 8px",border:"1px solid #cbd5e1",borderRadius:"5px",fontSize:"12px",color:"#1e293b",background:"#fff",boxSizing:"border-box",fontFamily:"inherit",outline:"none"};
-
-  const openNew = () => { setErr(""); setBulk(""); setForm({cat,title:"",desc:"",total:"",owners:[]}); };
-  const toggleOwner = name => setForm(f=>({...f,owners:f.owners.some(o=>o.name===name)?f.owners.filter(o=>o.name!==name):[...f.owners,{name,score:bulk}]}));
-  const setScore = (name,v) => setForm(f=>({...f,owners:f.owners.map(o=>o.name===name?{...o,score:v}:o)}));
-  const togglePart = pk => setForm(f=>{
-    const names = MEMBERS[pk].members.map(m=>m.name);
-    const all = names.every(n=>f.owners.some(o=>o.name===n));
-    return {...f,owners: all ? f.owners.filter(o=>!names.includes(o.name)) : [...f.owners,...names.filter(n=>!f.owners.some(o=>o.name===n)).map(n=>({name:n,score:bulk}))]};
-  });
-  const applyBulk = () => setForm(f=>({...f,owners:f.owners.map(o=>({...o,score:bulk}))}));
+  const allMembers = Object.entries(allData||{}).flatMap(([pk,arr])=>arr.map(m=>({...m,pk})));
 
   const save = () => {
     const title = form.title.trim();
     if(!title){ setErr("목표명을 입력하세요."); return; }
     if(defs.some(d=>d.title===title && d.id!==form.id)){ setErr("같은 이름의 목표가 이미 있습니다. 다른 이름을 사용하세요."); return; }
-    const item = {id:form.id||`g${Date.now().toString(36)}${Math.random().toString(36).slice(2,5)}`,cat:form.cat,title,desc:form.desc.trim(),total:Number(form.total)||0,owners:form.owners.map(o=>({name:o.name,score:Number(o.score)||0}))};
-    saveDefs(cur=>form.id?cur.map(d=>d.id===form.id?item:d):[...cur,item]);
+    const item = {id:form.id||`g${Date.now().toString(36)}${Math.random().toString(36).slice(2,5)}`,cat:form.cat,title,desc:form.desc.trim()};
+    saveDefs(cur=>form.id?cur.map(d=>d.id===form.id?{...d,...item}:d):[...cur,item]);
     setForm(null); setErr("");
   };
-  const remove = d => { if(window.confirm(`"${d.title}" 목표를 삭제할까요?\n담당자 개인 화면에서도 이 목표가 사라집니다.`)) saveDefs(cur=>cur.filter(x=>x.id!==d.id)); };
+  const remove = d => { if(window.confirm(`"${d.title}" 목표를 삭제할까요?\n팀원 개인 화면에서도 이 목표가 사라집니다.`)) saveDefs(cur=>cur.filter(x=>x.id!==d.id)); };
 
-  // 팀원별 배점 합계 (전체 목표 기준)
   const totals = {};
-  defs.forEach(d=>(d.owners||[]).forEach(o=>{ totals[o.name]=(totals[o.name]||0)+(Number(o.score)||0); }));
+  allMembers.forEach(m=>{ totals[m.name]=m.goals.reduce((t,g)=>t+g.배점,0); });
 
   return (
     <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.55)",zIndex:4500,display:"flex",alignItems:"center",justifyContent:"center"}}>
-      <div style={{background:"#faf6f1",borderRadius:"12px",width:"980px",maxWidth:"96vw",height:"86vh",display:"flex",flexDirection:"column",boxShadow:"0 10px 40px rgba(0,0,0,0.4)",overflow:"hidden"}}>
+      <div style={{background:"#faf6f1",borderRadius:"12px",width:"1000px",maxWidth:"96vw",height:"86vh",display:"flex",flexDirection:"column",boxShadow:"0 10px 40px rgba(0,0,0,0.4)",overflow:"hidden"}}>
         <div style={{padding:"13px 20px",background:`linear-gradient(135deg,#3b1f0a,${color})`,display:"flex",justifyContent:"space-between",alignItems:"center",flexShrink:0}}>
           <div>
-            <div style={{fontSize:"9px",color:"rgba(255,255,255,0.7)",letterSpacing:"1.5px",marginBottom:"2px"}}>2027 품질관리팀</div>
+            <div style={{fontSize:"9px",color:"rgba(255,255,255,0.7)",letterSpacing:"1.5px",marginBottom:"2px"}}>2027 품질팀</div>
             <div style={{fontSize:"15px",fontWeight:"700",color:"#fff"}}>⚙ 목표 등록 · 관리</div>
           </div>
           <button onClick={onClose} style={{background:"rgba(255,255,255,0.2)",border:"none",width:"30px",height:"30px",borderRadius:"50%",color:"#fff",cursor:"pointer",fontSize:"17px"}}>✕</button>
         </div>
         <div style={{padding:"8px 20px 0",background:"#fff",borderBottom:"1px solid #e2e8f0",display:"flex",gap:"6px",flexShrink:0}}>
-          {["전략","업무","개인"].map(c=>{ const isA=cat===c; return (
+          {["전략","업무"].map(c=>{ const isA=cat===c; return (
             <button key={c} onClick={()=>{ setCat(c); setForm(null); setErr(""); }} style={{padding:"7px 20px",background:isA?colorOf(c):"transparent",border:`1.5px solid ${isA?colorOf(c):"#cbd5e1"}`,borderBottom:"none",borderRadius:"8px 8px 0 0",cursor:"pointer",color:isA?"#fff":"#475569",fontWeight:"700",fontSize:"13px",marginBottom:"-1px"}}>
               {c} 목표 <span style={{fontSize:"10px",marginLeft:"4px",opacity:0.85}}>{defs.filter(d=>d.cat===c).length}</span>
             </button>); })}
         </div>
         <div style={{flex:1,overflowY:"auto",padding:"14px 20px"}}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"10px"}}>
-            <div style={{fontSize:"11px",color:"#7a5c40"}}>목표를 등록하고 담당자를 지정하면 해당 팀원의 개인 목표에 자동으로 반영됩니다.</div>
-            {!form&&<button onClick={openNew} style={{padding:"6px 16px",background:color,border:"none",borderRadius:"8px",fontSize:"12px",color:"#fff",cursor:"pointer",fontWeight:"700"}}>+ {cat} 목표 등록</button>}
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"10px",gap:"10px"}}>
+            <div style={{fontSize:"11px",color:"#7a5c40",lineHeight:"1.5"}}>여기서는 <b>목표명과 설명</b>만 등록합니다. 팀원이 각자 페이지에서 목표를 선택하고 팀원 목표·배점을 입력하면 아래에 자동으로 표시됩니다.</div>
+            {!form&&<button onClick={()=>{ setErr(""); setForm({cat,title:"",desc:""}); }} style={{padding:"6px 16px",background:color,border:"none",borderRadius:"8px",fontSize:"12px",color:"#fff",cursor:"pointer",fontWeight:"700",flexShrink:0}}>+ {cat} 목표 등록</button>}
           </div>
 
           {form&&(
             <div style={{background:"#fff",border:`2px solid ${color}`,borderRadius:"10px",padding:"14px 16px",marginBottom:"14px"}}>
               <div style={{fontSize:"12px",fontWeight:"700",color,marginBottom:"10px"}}>{form.id?"✏️ 목표 수정":`📝 ${cat} 목표 등록`}</div>
-              <div style={{display:"grid",gridTemplateColumns:"2fr 1fr",gap:"8px",marginBottom:"8px"}}>
-                <div><div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>목표명 *</div>
-                  <input value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))} placeholder="예: 예측기반 타겟점검" style={inp} /></div>
-                <div><div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>목표 배점 (표시용)</div>
-                  <input type="number" min="0" value={form.total} onChange={e=>setForm(f=>({...f,total:e.target.value}))} placeholder="예: 20" style={inp} /></div>
-                <div style={{gridColumn:"1/-1"}}><div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>목표 설명</div>
-                  <textarea value={form.desc} onChange={e=>setForm(f=>({...f,desc:e.target.value}))} rows={2} placeholder="목표의 내용 · 달성 기준" style={{...inp,resize:"vertical",lineHeight:"1.5"}} /></div>
-              </div>
-              <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"6px"}}>
-                <div style={{fontSize:"11px",fontWeight:"700",color:"#3b1f0a"}}>담당자 · 담당자별 배점 <span style={{fontWeight:"500",color:"#8b6a4a"}}>({form.owners.length}명 선택)</span></div>
-                <div style={{flex:1}} />
-                <span style={{fontSize:"10px",color:"#64748b"}}>일괄 배점</span>
-                <input type="number" min="0" value={bulk} onChange={e=>setBulk(e.target.value)} style={{...inp,width:"60px"}} />
-                <button onClick={applyBulk} style={{padding:"4px 10px",background:"#e2e8f0",border:"none",borderRadius:"6px",fontSize:"10px",color:"#475569",cursor:"pointer",fontWeight:"700"}}>선택 인원에 적용</button>
-              </div>
-              <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:"8px"}}>
-                {Object.keys(MEMBERS).map(pk=>{ const pd=MEMBERS[pk]; return (
-                  <div key={pk} style={{border:`1px solid ${pd.color}50`,borderRadius:"8px",padding:"8px 10px",background:pd.color+"0d"}}>
-                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"6px"}}>
-                      <span style={{fontSize:"11px",fontWeight:"800",color:pd.color}}>{pk}</span>
-                      <button onClick={()=>togglePart(pk)} style={{fontSize:"9px",padding:"1px 8px",background:"#fff",border:`1px solid ${pd.color}60`,borderRadius:"6px",color:pd.color,cursor:"pointer",fontWeight:"700"}}>파트 전체 선택/해제</button>
-                    </div>
-                    <div style={{display:"flex",flexWrap:"wrap",gap:"6px"}}>
-                      {pd.members.map(m=>{ const o=form.owners.find(o=>o.name===m.name); return (
-                        <div key={m.name} style={{display:"flex",alignItems:"center",gap:"4px",padding:"3px 6px",border:`1px solid ${o?pd.color:"#d4c4b0"}`,borderRadius:"14px",background:o?"#fff":"transparent"}}>
-                          <button onClick={()=>toggleOwner(m.name)} style={{background:"none",border:"none",cursor:"pointer",fontSize:"11px",fontWeight:o?"800":"500",color:o?pd.color:"#8b6a4a",padding:0}}>{o?"✓ ":""}{m.name}</button>
-                          {o&&<input type="number" min="0" value={o.score} onChange={e=>setScore(m.name,e.target.value)} placeholder="점" style={{...inp,width:"44px",padding:"2px 4px",fontSize:"11px"}} />}
-                        </div>); })}
-                    </div>
-                  </div>); })}
-              </div>
+              <div style={{marginBottom:"8px"}}><div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>목표명 *</div>
+                <input autoFocus value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))} placeholder="예: 예측기반 타겟점검" style={inp} /></div>
+              <div><div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>목표 설명</div>
+                <textarea value={form.desc} onChange={e=>setForm(f=>({...f,desc:e.target.value}))} rows={3} placeholder="목표의 내용 · 달성 기준" style={{...inp,resize:"vertical",lineHeight:"1.5"}} /></div>
               {err&&<div style={{marginTop:"8px",fontSize:"11px",color:"#dc2626",fontWeight:"600"}}>{err}</div>}
               <div style={{display:"flex",justifyContent:"flex-end",gap:"6px",marginTop:"12px"}}>
                 <button onClick={()=>{ setForm(null); setErr(""); }} style={{padding:"6px 16px",background:"#e2e8f0",border:"none",borderRadius:"8px",fontSize:"11px",color:"#475569",cursor:"pointer",fontWeight:"600"}}>취소</button>
@@ -364,28 +329,39 @@ function GoalDefModal({ initialCat, defs, saveDefs, onClose }) {
           )}
 
           {list.length===0&&!form&&<div style={{textAlign:"center",color:"#94a3b8",fontSize:"12px",padding:"40px 0"}}>등록된 {cat} 목표가 없습니다. 위의 "+ {cat} 목표 등록"으로 추가하세요.</div>}
-          {list.map(d=>(
-            <div key={d.id} style={{background:"#fff",border:"1px solid #e2d6c6",borderLeft:`4px solid ${color}`,borderRadius:"8px",padding:"10px 14px",marginBottom:"8px"}}>
+          {list.map(d=>{
+            const rows = allMembers.flatMap(m=>m.goals.filter(g=>g.gid===d.id).map(g=>({m,g})));
+            const ts = rows.reduce((t,r)=>t+r.g.배점,0); const td = rows.reduce((t,r)=>t+(r.g.실적||0),0);
+            const rate = ts>0?Math.round(td/ts*100):0;
+            return (
+            <div key={d.id} style={{background:"#fff",border:"1px solid #e2d6c6",borderLeft:`4px solid ${color}`,borderRadius:"8px",padding:"10px 14px",marginBottom:"10px"}}>
               <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"3px"}}>
-                <span style={{fontSize:"13px",fontWeight:"800",color:"#3b1f0a"}}>{d.title}</span>
-                {d.total>0&&<span style={{fontSize:"10px",fontWeight:"800",color:"#fff",background:color,padding:"1px 8px",borderRadius:"6px"}}>{d.total}점</span>}
-                <span style={{fontSize:"10px",color:"#8b6a4a"}}>담당 {(d.owners||[]).length}명</span>
+                <span style={{fontSize:"14px",fontWeight:"800",color:"#3b1f0a"}}>{d.title}</span>
+                <span style={{fontSize:"10px",color:"#8b6a4a"}}>담당 {rows.length}명</span>
+                {ts>0&&<span style={{fontSize:"10px",fontWeight:"800",color:"#fff",background:color,padding:"1px 8px",borderRadius:"6px"}}>달성 {rate}% ({td}/{ts}점)</span>}
                 <div style={{flex:1}} />
-                <button onClick={()=>{ setErr(""); setBulk(""); setForm({...d,total:d.total||"",owners:(d.owners||[]).map(o=>({...o}))}); }} style={{padding:"2px 10px",background:"#f1f5f9",border:"none",borderRadius:"6px",fontSize:"10px",color:"#475569",cursor:"pointer",fontWeight:"600"}}>수정</button>
+                <button onClick={()=>{ setErr(""); setForm({id:d.id,cat:d.cat,title:d.title,desc:d.desc||""}); }} style={{padding:"2px 10px",background:"#f1f5f9",border:"none",borderRadius:"6px",fontSize:"10px",color:"#475569",cursor:"pointer",fontWeight:"600"}}>수정</button>
                 <button onClick={()=>remove(d)} style={{padding:"2px 10px",background:"#fff5f5",border:"none",borderRadius:"6px",fontSize:"10px",color:"#ef4444",cursor:"pointer",fontWeight:"600"}}>삭제</button>
               </div>
               {d.desc&&<div style={{fontSize:"11px",color:"#64748b",lineHeight:"1.5",marginBottom:"6px",whiteSpace:"pre-line"}}>{d.desc}</div>}
-              <div style={{display:"flex",flexWrap:"wrap",gap:"5px"}}>
-                {(d.owners||[]).length===0&&<span style={{fontSize:"10px",color:"#c0703a"}}>담당자 미지정</span>}
-                {(d.owners||[]).map(o=><span key={o.name} style={{fontSize:"10px",color:"#3b1f0a",background:"#f5ede4",border:"1px solid #e2d6c6",padding:"1px 8px",borderRadius:"10px"}}>{o.name} <b>{o.score}</b></span>)}
-              </div>
-            </div>
-          ))}
+              {rows.length===0
+                ? <div style={{fontSize:"10px",color:"#c0703a"}}>아직 이 목표를 선택한 팀원이 없습니다.</div>
+                : <div style={{border:"1px solid #efe5d8",borderRadius:"6px",overflow:"hidden"}}>
+                    <div style={{display:"grid",gridTemplateColumns:"90px 1fr 60px 90px",gap:"8px",padding:"4px 10px",background:"#f5ede4",fontSize:"9px",fontWeight:"700",color:"#7a5c40"}}><div>담당</div><div>팀원 목표</div><div style={{textAlign:"center"}}>배점</div><div style={{textAlign:"center"}}>실적/달성률</div></div>
+                    {rows.map(({m,g})=>{ const pct=g.배점>0?Math.round((g.실적||0)/g.배점*100):0; return (
+                      <div key={m.name} style={{display:"grid",gridTemplateColumns:"90px 1fr 60px 90px",gap:"8px",padding:"5px 10px",borderTop:"1px solid #f3ebe0",fontSize:"11px",alignItems:"start"}}>
+                        <div style={{fontWeight:"700",color:"#3b1f0a"}}>{m.name} <span style={{fontSize:"9px",color:"#8b6a4a",fontWeight:"500"}}>{m.pk}</span></div>
+                        <div style={{color:g.내용?"#334155":"#cbd5e1",whiteSpace:"pre-line",lineHeight:"1.45"}}>{g.내용||"(팀원 목표 미입력)"}</div>
+                        <div style={{textAlign:"center",fontWeight:"700",color:"#3b1f0a"}}>{g.배점}</div>
+                        <div style={{textAlign:"center",color:"#475569"}}>{g.실적||0} / <b style={{color:rateColor(pct)}}>{pct}%</b></div>
+                      </div>); })}
+                  </div>}
+            </div>); })}
         </div>
         <div style={{padding:"8px 20px 10px",borderTop:"1px solid #e2d6c6",background:"#fff",flexShrink:0}}>
-          <div style={{fontSize:"10px",fontWeight:"700",color:"#7a5c40",marginBottom:"4px"}}>팀원별 배점 합계 (전략+업무+개인, 기준 100점)</div>
+          <div style={{fontSize:"10px",fontWeight:"700",color:"#7a5c40",marginBottom:"4px"}}>팀원별 배점 합계 (전략+업무, 기준 100점)</div>
           <div style={{display:"flex",flexWrap:"wrap",gap:"4px"}}>
-            {Object.values(MEMBERS).flatMap(pd=>pd.members).map(m=>{ const t=totals[m.name]||0; const ok=t===100; return (
+            {allMembers.map(m=>{ const t=totals[m.name]||0; const ok=t===100; return (
               <span key={m.name} style={{fontSize:"10px",padding:"1px 8px",borderRadius:"10px",border:`1px solid ${ok?"#86efac":t===0?"#e2e8f0":"#fdba74"}`,background:ok?"#f0fdf4":t===0?"#f8fafc":"#fff7ed",color:ok?"#166534":t===0?"#94a3b8":"#c2410c",fontWeight:"600"}}>{m.name} {t}{ok?" ✓":""}</span>); })}
           </div>
         </div>
@@ -1574,7 +1550,7 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
         <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"6px"}}>
           <div style={{width:"3px",height:"14px",background:"#6b4226",borderRadius:"2px"}} />
           <span style={{fontSize:"11px",fontWeight:"700",color:"#3b1f0a",letterSpacing:"0.5px"}}>2027 품질관리팀 업무맵</span>
-          <span style={{fontSize:"9px",color:"#8b6a4a"}}>카드를 클릭하면 해당 팀원의 업무로 이동합니다</span>
+          <span style={{fontSize:fs(7,0.47,11),color:"#8b6a4a"}}>카드를 클릭하면 해당 팀원의 업무로 이동합니다</span>
           <div style={{flex:1,height:"1px",background:"#d4b896"}} />
         </div>
       </div>
@@ -1582,12 +1558,11 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
         {/* 최상위 노드 */}
         <div style={{display:"flex",justifyContent:"center"}}>
           <div style={{background:"linear-gradient(135deg,#3b1f0a,#6b4226)",color:"#fff",padding:"8px 34px",borderRadius:"10px",textAlign:"center",boxShadow:"0 2px 8px rgba(59,31,10,0.25)"}}>
-            <div style={{fontSize:"9px",letterSpacing:"2px",color:"#f5d5b5"}}>HDC 현대산업개발 CSO</div>
-            <div style={{fontSize:"15px",fontWeight:"800"}}>품질팀</div>
+            <div style={{fontSize:fs(11,0.8,18),fontWeight:"800"}}>품질팀</div>
             <div style={{display:"flex",justifyContent:"center",gap:"6px",marginTop:"5px"}}>
-              <span style={{fontSize:"10px",fontWeight:"800",background:"rgba(255,255,255,0.18)",padding:"1px 9px",borderRadius:"8px"}}>TO {partKeys.reduce((a,k)=>a+ORG27[k].to,0)}</span>
-              <span style={{fontSize:"10px",fontWeight:"800",background:"rgba(255,255,255,0.18)",padding:"1px 9px",borderRadius:"8px"}}>PO {partKeys.reduce((a,k)=>a+ORG27[k].roster.filter(r=>!r.vacant).length,0)}</span>
-              <span style={{fontSize:"10px",fontWeight:"800",background:"#c0703a",padding:"1px 9px",borderRadius:"8px"}}>공석 {partKeys.reduce((a,k)=>a+ORG27[k].roster.filter(r=>r.vacant).length,0)}</span>
+              <span style={{fontSize:fs(8,0.53,12),fontWeight:"800",background:"rgba(255,255,255,0.18)",padding:"1px 9px",borderRadius:"8px"}}>TO {partKeys.reduce((a,k)=>a+ORG27[k].to,0)}</span>
+              <span style={{fontSize:fs(8,0.53,12),fontWeight:"800",background:"rgba(255,255,255,0.18)",padding:"1px 9px",borderRadius:"8px"}}>PO {partKeys.reduce((a,k)=>a+ORG27[k].roster.filter(r=>!r.vacant).length,0)}</span>
+              <span style={{fontSize:fs(8,0.53,12),fontWeight:"800",background:"#c0703a",padding:"1px 9px",borderRadius:"8px"}}>공석 {partKeys.reduce((a,k)=>a+ORG27[k].roster.filter(r=>r.vacant).length,0)}</span>
             </div>
           </div>
         </div>
@@ -1604,20 +1579,20 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
                 <div style={{background:"#fff",border:`1px solid ${pd.color}80`,borderTop:`4px solid ${pd.color}`,borderRadius:"10px",overflow:"hidden",boxShadow:"0 1px 4px rgba(0,0,0,0.06)"}}>
                   <div style={{background:pd.color+"18",padding:"8px 12px",display:"flex",alignItems:"center",justifyContent:"space-between",borderBottom:`1px solid ${pd.color}40`}}>
                     <div>
-                      <div style={{fontSize:"15px",fontWeight:"800",color:pd.color}}>{pk}</div>
-                      <div style={{fontSize:"10px",color:"#6b4a2e",marginTop:"1px"}}>{og.desc}</div>
+                      <div style={{fontSize:fs(11,0.8,18),fontWeight:"800",color:pd.color}}>{pk}</div>
+                      <div style={{fontSize:fs(8,0.53,12),color:"#6b4a2e",marginTop:"1px"}}>{og.desc}</div>
                     </div>
                     <div style={{display:"flex",gap:"4px",flexShrink:0}}>
-                      <span style={{fontSize:"10px",fontWeight:"800",color:"#475569",background:"#e2e8f0",padding:"2px 8px",borderRadius:"8px"}}>TO {og.to}</span>
-                      <span style={{fontSize:"10px",fontWeight:"800",color:"#fff",background:po<og.to?"#c0703a":pd.color,padding:"2px 8px",borderRadius:"8px"}}>PO {po}</span>
+                      <span style={{fontSize:fs(8,0.53,12),fontWeight:"800",color:"#475569",background:"#e2e8f0",padding:"2px 8px",borderRadius:"8px"}}>TO {og.to}</span>
+                      <span style={{fontSize:fs(8,0.53,12),fontWeight:"800",color:"#fff",background:po<og.to?"#c0703a":pd.color,padding:"2px 8px",borderRadius:"8px"}}>PO {po}</span>
                     </div>
                   </div>
                   <div style={{display:"grid",gridTemplateColumns:pk==="QC"?"1fr 1fr":"1fr",gap:"6px",padding:"8px"}}>
                     {og.roster.map((r,ri)=>{
                       if(r.vacant) return (
-                        <div key={ri} style={{display:"flex",alignItems:"center",gap:"9px",padding:"8px",border:"1.5px dashed #cbd5e1",borderRadius:"8px",background:"#fafafa",minHeight:"72px",boxSizing:"border-box"}}>
-                          <div style={{width:"46px",height:"58px",background:"#f1f5f9",border:"1px solid #e2e8f0",borderRadius:"4px",flexShrink:0}} />
-                          <div style={{fontSize:"13px",fontWeight:"700",color:"#94a3b8",display:"flex",alignItems:"center",gap:"5px"}}>공석{r.role&&<span style={{fontSize:"9px",fontWeight:"700",color:"#94a3b8",border:"1px solid #cbd5e1",padding:"0 6px",borderRadius:"8px"}}>{r.role}</span>}</div>
+                        <div key={ri} style={{display:"flex",alignItems:"center",gap:"9px",padding:"8px",border:"1.5px dashed #cbd5e1",borderRadius:"8px",background:"#fafafa",minHeight:fs(52,3.8,92),boxSizing:"border-box"}}>
+                          <div style={{width:fs(30,2.42,58),height:fs(38,3.05,73),background:"#f1f5f9",border:"1px solid #e2e8f0",borderRadius:"4px",flexShrink:0}} />
+                          <div style={{fontSize:fs(10,0.7,16),fontWeight:"700",color:"#94a3b8",display:"flex",alignItems:"center",gap:"5px"}}>공석{r.role&&<span style={{fontSize:fs(7,0.47,11),fontWeight:"700",color:"#94a3b8",border:"1px solid #cbd5e1",padding:"0 6px",borderRadius:"8px"}}>{r.role}</span>}</div>
                         </div>
                       );
                       const mi=allData[pk].findIndex(m=>m.name===r.name);
@@ -1635,26 +1610,26 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
                         <div key={ri} onClick={()=>onNavigate(pk,mi>=0?mi:0)}
                           onMouseEnter={e=>{ e.currentTarget.style.background="#fdf3e7"; e.currentTarget.style.borderColor=pd.color; e.currentTarget.style.transform="translateY(-1px)"; }}
                           onMouseLeave={e=>{ e.currentTarget.style.background="#fff"; e.currentTarget.style.borderColor="#e8d5c0"; e.currentTarget.style.transform="none"; }}
-                          style={{display:"flex",alignItems:"center",gap:"9px",padding:"8px",border:"1px solid #e8d5c0",borderRadius:"8px",background:"#fff",cursor:"pointer",minHeight:"72px",boxSizing:"border-box",transition:"all 0.12s"}}>
-                          <img src={PHOTOS[r.name]} alt={r.name} style={{width:"46px",height:"58px",objectFit:"cover",borderRadius:"4px",border:"1px solid #d4b896",flexShrink:0}} />
+                          style={{display:"flex",alignItems:"center",gap:"9px",padding:"8px",border:"1px solid #e8d5c0",borderRadius:"8px",background:"#fff",cursor:"pointer",minHeight:fs(52,3.8,92),boxSizing:"border-box",transition:"all 0.12s"}}>
+                          <img src={PHOTOS[r.name]} alt={r.name} style={{width:fs(30,2.42,58),height:fs(38,3.05,73),objectFit:"cover",borderRadius:"4px",border:"1px solid #d4b896",flexShrink:0}} />
                           <div style={{minWidth:0,flex:1,display:"flex",alignItems:"center",flexWrap:"wrap",columnGap:"14px",rowGap:"4px"}}>
                             <div style={{display:"flex",alignItems:"center",gap:"5px",flexShrink:0}}>
-                              <span style={{fontSize:"18px",fontWeight:"800",color:"#3b1f0a",whiteSpace:"nowrap"}}>{r.name}</span>
-                              {r.role&&<span style={{fontSize:"9px",fontWeight:"700",color:pd.color,background:pd.color+"18",border:`1px solid ${pd.color}50`,padding:"0 6px",borderRadius:"8px"}}>{r.role}</span>}
-                              {r.note&&<span style={{fontSize:"9px",fontWeight:"700",color:"#78716c",background:"#e7e5e4",padding:"0 6px",borderRadius:"8px"}}>{r.note}</span>}
+                              <span style={{fontSize:fs(12,0.95,21),fontWeight:"800",color:"#3b1f0a",whiteSpace:"nowrap"}}>{r.name}</span>
+                              {r.role&&<span style={{fontSize:fs(7,0.47,11),fontWeight:"700",color:pd.color,background:pd.color+"18",border:`1px solid ${pd.color}50`,padding:"0 6px",borderRadius:"8px"}}>{r.role}</span>}
+                              {r.note&&<span style={{fontSize:fs(7,0.47,11),fontWeight:"700",color:"#78716c",background:"#e7e5e4",padding:"0 6px",borderRadius:"8px"}}>{r.note}</span>}
                             </div>
                             <div style={{flex:1,minWidth:"150px",display:"flex",alignItems:"baseline",justifyContent:"space-between",flexWrap:"wrap",columnGap:"12px",whiteSpace:"nowrap"}}>
                               <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px"}}>
-                                <span style={{fontSize:"10px",color:"#7a5c40"}}>목표달성</span>
-                                <b style={{fontSize:"20px",fontWeight:"800",color:rc(rate),lineHeight:1.1}}>{rate}%</b>
+                                <span style={{fontSize:fs(8,0.53,12),color:"#7a5c40"}}>목표달성</span>
+                                <b style={{fontSize:fs(13,1.05,24),fontWeight:"800",color:rc(rate),lineHeight:1.1}}>{rate}%</b>
                               </span>
                               <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px"}}>
-                                <span style={{fontSize:"10px",color:"#7a5c40"}}>업무</span>
-                                <b style={{fontSize:"20px",fontWeight:"800",color:"#166534",lineHeight:1.1}}>{tasks.length}</b>
+                                <span style={{fontSize:fs(8,0.53,12),color:"#7a5c40"}}>업무</span>
+                                <b style={{fontSize:fs(13,1.05,24),fontWeight:"800",color:tasks.filter(t=>t.상태!=="완료").length>0?"#c0703a":"#166534",lineHeight:1.1}}>{tasks.filter(t=>t.상태!=="완료").length}</b>
                               </span>
                               <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px"}}>
-                                <span style={{fontSize:"10px",color:"#7a5c40"}}>업데이트</span>
-                                <b style={{fontSize:"20px",fontWeight:"800",color:"#1e3a5f",lineHeight:1.1}}>{ld.replace("-","/")}</b>
+                                <span style={{fontSize:fs(8,0.53,12),color:"#7a5c40"}}>업데이트</span>
+                                <b style={{fontSize:fs(13,1.05,24),fontWeight:"800",color:"#1e3a5f",lineHeight:1.1}}>{ld.replace("-","/")}</b>
                               </span>
                             </div>
                           </div>
@@ -2081,12 +2056,23 @@ export default function App() {
   },[]);
 
   const part=MEMBERS[activePart]; const members=allData[activePart]; const member=members[activeMember];
+  const saveGoalField=(name,gid,obj)=>{
+    setSavedGoals(prev=>({...prev,[name]:{...(prev[name]||{}),[gid]:obj}}));
+    dbSet(GOALS_COL,name,{[gid]:obj});
+  };
   const update=(gi,field,val)=>{
     const m=allData[activePart]?.[activeMember]; const g=m?.goals?.[gi]; if(!g) return;
-    const nv=field==="실적"?Math.min(Number(val)||0,g.배점):val;
-    const cur={실적:g.실적||0,비고:g.비고||'',결과:g.결과||'',[field]:nv};
-    setSavedGoals(prev=>({...prev,[m.name]:{...(prev[m.name]||{}),[g.gid]:cur}}));
-    dbSet(GOALS_COL,m.name,{[g.gid]:cur});
+    let cur={on:true,배점:g.배점,내용:g.내용||'',실적:g.실적||0,비고:g.비고||'',결과:g.결과||''};
+    if(field==="배점"){ const b=Math.max(0,Number(val)||0); cur.배점=b; cur.실적=Math.min(cur.실적,b); }
+    else if(field==="실적"){ cur.실적=Math.min(Math.max(0,Number(val)||0),g.배점); }
+    else { cur[field]=val; }
+    saveGoalField(m.name,g.gid,cur);
+  };
+  const toggleGoal=(defId,on)=>{
+    const m=allData[activePart]?.[activeMember]; if(!m) return;
+    const prev=savedGoals[m.name]?.[defId]||{};
+    if(!on && (prev.실적||prev.내용||prev.비고||prev.결과) && !window.confirm("이 목표를 해제하면 입력한 내용이 화면에서 숨겨집니다. 계속할까요?")) return;
+    saveGoalField(m.name,defId,{...prev,on,배점:prev.배점||0});
   };
   const totalRate=calcRate(member.goals); const 배점합=member.goals.reduce((s,g)=>s+g.배점,0); const 실적합=member.goals.reduce((s,g)=>s+(g.실적||0),0);
 
@@ -2119,7 +2105,6 @@ export default function App() {
           {[
             {cat:"전략", bg:"rgba(59,130,246,0.25)", border:"rgba(59,130,246,0.5)"},
             {cat:"업무", bg:"rgba(34,197,94,0.2)",  border:"rgba(34,197,94,0.5)"},
-            {cat:"개인", bg:"rgba(255,255,255,0.12)",border:"rgba(255,255,255,0.25)"},
           ].map(({cat,bg,border})=>{ const cnt=Object.values(allData).flat().reduce((s,m)=>s+m.goals.filter(g=>g.cat===cat&&g.배점>0&&(g.결과||"").trim()).length,0);
             return <button key={cat} onClick={()=>setResultModal({cat,initialGroup:0})}
               style={{display:"flex",alignItems:"center",gap:"5px",padding:"5px 14px",background:bg,border:`1px solid ${border}`,borderRadius:"16px",color:"#f5d5b5",fontSize:"11px",fontWeight:"600",cursor:"pointer"}}>
@@ -2239,7 +2224,7 @@ export default function App() {
                       <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
                         <span style={{fontSize:"9px",fontWeight:"700",color:part.color,background:part.color+"18",border:`1px solid ${part.color}50`,padding:"2px 8px",borderRadius:"8px"}}>{part.label.replace(" 파트","")}</span>
                         <div style={{fontSize:"15px",fontWeight:"700",color:"#3b1f0a"}}>{member.name}</div>
-                        <div style={{fontSize:"10px",color:"#8b6a4a"}}>전략 {member.전략}점 · 업무 {member.업무}점 · 개인 {member.개인}점</div>
+                        <div style={{fontSize:"10px",color:"#8b6a4a"}}>전략 {member.전략}점 · 업무 {member.업무}점 · 합계 {member.전략+member.업무}점</div>
                       </div>
                       <div style={{textAlign:"right"}}>
                         <div style={{fontSize:"22px",fontWeight:"800",color:rateColor(totalRate)}}>{totalRate}<span style={{fontSize:"11px"}}>%</span></div>
@@ -2249,7 +2234,24 @@ export default function App() {
                     <div style={{height:"7px",background:"#d4b896",borderRadius:"4px",marginBottom:"14px",overflow:"hidden"}}>
                       <div style={{height:"100%",width:`${Math.min(totalRate,100)}%`,background:`linear-gradient(90deg,${part.color},${rateColor(totalRate)})`,borderRadius:"4px",transition:"width 0.5s"}} />
                     </div>
-                    {member.goals.length===0&&<div style={{textAlign:"center",padding:"40px 10px",fontSize:"12px",color:"#8b6a4a"}}>배정된 목표가 없습니다.<div style={{marginTop:"10px"}}><button onClick={()=>setGoalModal("전략")} style={{padding:"6px 16px",background:"#5c3317",border:"none",borderRadius:"8px",color:"#fff",fontSize:"11px",fontWeight:"700",cursor:"pointer"}}>⚙ 목표 등록·담당자 지정</button></div></div>}
+                    <div style={{background:"#fff",border:"1px dashed #c4a882",borderRadius:"8px",padding:"10px 12px",marginBottom:"12px"}}>
+                      <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"6px"}}>
+                        <span style={{fontSize:"11px",fontWeight:"700",color:"#3b1f0a"}}>🎯 목표 선택</span>
+                        <span style={{fontSize:"9px",color:"#8b6a4a"}}>팀 목표 중 내가 맡을 목표를 체크하고, 아래에서 팀원 목표와 배점을 입력하세요</span>
+                        <button onClick={()=>setGoalModal("전략")} style={{marginLeft:"auto",padding:"1px 9px",background:"#f5ede4",border:"1px solid #d4b896",borderRadius:"8px",fontSize:"9px",color:"#6b4226",cursor:"pointer",fontWeight:"700"}}>⚙ 목표 등록·관리</button>
+                      </div>
+                      {goalDefs.length===0&&<div style={{fontSize:"10px",color:"#94a3b8"}}>등록된 팀 목표가 없습니다. 먼저 ⚙ 목표 등록·관리에서 전략·업무 목표를 등록하세요.</div>}
+                      {["전략","업무"].map(c=>{ const ds=goalDefs.filter(d=>d.cat===c); if(!ds.length) return null; const cc=c==="전략"?"#1d4ed8":"#166534"; return (
+                        <div key={c} style={{marginBottom:"4px"}}>
+                          <div style={{fontSize:"9px",fontWeight:"700",color:cc,margin:"4px 0 2px"}}>{c} 목표</div>
+                          {ds.map(d=>{ const on=!!savedGoals[member.name]?.[d.id]?.on; return (
+                            <label key={d.id} style={{display:"flex",alignItems:"flex-start",gap:"7px",padding:"4px 6px",borderRadius:"6px",cursor:"pointer",background:on?(c==="전략"?"#eff6ff":"#f0fdf4"):"transparent"}}>
+                              <input type="checkbox" checked={on} onChange={e=>toggleGoal(d.id,e.target.checked)} style={{marginTop:"2px"}} />
+                              <span style={{fontSize:"11px",color:"#1e293b"}}><b style={{color:cc}}>{d.title}</b>{d.desc&&<span style={{display:"block",fontSize:"9px",color:"#64748b",lineHeight:"1.4",whiteSpace:"pre-line"}}>{d.desc}</span>}</span>
+                            </label>); })}
+                        </div>); })}
+                    </div>
+                    {member.goals.length===0&&goalDefs.length>0&&<div style={{textAlign:"center",padding:"24px 10px",fontSize:"12px",color:"#8b6a4a"}}>선택한 목표가 없습니다. 위에서 맡을 목표를 체크하세요.</div>}
                     {member.goals.map((g,gi)=>{
                       const pct=g.배점>0?Math.round(((g.실적||0)/g.배점)*100):0;
                       // 전략: 파란, 업무: 초록, 개인: 브라운
@@ -2265,8 +2267,17 @@ export default function App() {
                             </div>
                             <span style={{fontSize:"10px",color:"#94a3b8",whiteSpace:"nowrap"}}>{g.배점}점</span>
                           </div>
-                          <div style={{fontSize:"10px",color:"#64748b",lineHeight:"1.5",marginBottom:"7px",whiteSpace:"pre-line"}}>{g.내용}</div>
+                          {g.desc&&<div style={{fontSize:"10px",color:"#64748b",lineHeight:"1.5",marginBottom:"6px",whiteSpace:"pre-line"}}>{g.desc}</div>}
+                          <div style={{marginBottom:"7px"}}>
+                            <div style={{fontSize:"9px",color:"#94a3b8",marginBottom:"2px",fontWeight:"600"}}>나의 목표 (팀원 목표)</div>
+                            <textarea value={g.내용||""} onChange={e=>update(gi,"내용",e.target.value)} placeholder="이 목표에서 내가 달성할 구체적인 목표를 입력" rows={2}
+                              style={{width:"100%",background:goalBgColor,border:`1px solid ${goalBorderColor}60`,borderRadius:"4px",color:"#1e293b",padding:"4px 6px",fontSize:"11px",lineHeight:"1.5",resize:"vertical",boxSizing:"border-box",fontFamily:"inherit",outline:"none"}} />
+                          </div>
                           <div style={{display:"flex",alignItems:"center",gap:"6px",marginBottom:"5px"}}>
+                            <label style={{fontSize:"10px",color:"#64748b",whiteSpace:"nowrap"}}>배점</label>
+                            <input type="number" min="0" value={g.배점||0} onChange={e=>update(gi,"배점",e.target.value)}
+                              style={{width:"46px",background:"#fff",border:`1px solid ${goalBorderColor}`,borderRadius:"4px",color:"#1e293b",padding:"3px 6px",fontSize:"12px",fontWeight:"700",textAlign:"center"}} />
+                            <span style={{width:"6px"}} />
                             <label style={{fontSize:"10px",color:"#64748b",whiteSpace:"nowrap"}}>실적</label>
                             <input type="number" min="0" max={g.배점} value={g.실적||0} onChange={e=>update(gi,"실적",Math.min(Math.max(0,Number(e.target.value)),g.배점))}
                               style={{width:"50px",background:goalBgColor,border:`1px solid ${(g.실적||0)>=g.배점&&g.배점>0?"#4a7c59":goalBorderColor}`,borderRadius:"4px",color:"#1e293b",padding:"3px 6px",fontSize:"12px",fontWeight:"700",textAlign:"center"}} />
@@ -2313,9 +2324,9 @@ export default function App() {
                 <button onClick={async()=>{
                   try {
                     const data=JSON.parse(restoreText);
-                    if(data.allData){ const sg={}; Object.values(data.allData).flat().forEach(m=>{ const gd={}; (m.goals||[]).forEach(g=>{ if(g.gid) gd[g.gid]={실적:g.실적||0,비고:g.비고||'',결과:g.결과||''}; }); sg[m.name]=gd; }); setSavedGoals(prev=>({...prev,...sg})); } if(data.allWork) setAllWork(data.allWork); if(data.allReq) setAllReq(data.allReq);
+                    if(data.allData){ const sg={}; Object.values(data.allData).flat().forEach(m=>{ const gd={}; (m.goals||[]).forEach(g=>{ if(g.gid) gd[g.gid]={on:true,배점:g.배점||0,내용:g.내용||'',실적:g.실적||0,비고:g.비고||'',결과:g.결과||''}; }); sg[m.name]=gd; }); setSavedGoals(prev=>({...prev,...sg})); } if(data.allWork) setAllWork(data.allWork); if(data.allReq) setAllReq(data.allReq);
                     try {
-                      for(const pk of Object.keys(data.allData||{})){ for(const m of (data.allData[pk]||[])){ const gd={}; (m.goals||[]).forEach(g=>{ if(g.gid) gd[g.gid]={실적:g.실적||0,비고:g.비고||'',결과:g.결과||''}; }); if(Object.keys(gd).length) await dbSet(GOALS_COL,m.name,gd); } }
+                      for(const pk of Object.keys(data.allData||{})){ for(const m of (data.allData[pk]||[])){ const gd={}; (m.goals||[]).forEach(g=>{ if(g.gid) gd[g.gid]={on:true,배점:g.배점||0,내용:g.내용||'',실적:g.실적||0,비고:g.비고||'',결과:g.결과||''}; }); if(Object.keys(gd).length) await dbSet(GOALS_COL,m.name,gd); } }
                       for(const [name,tasks] of Object.entries(data.allWork||{})){ await dbSet('work',name,{tasks:Array.isArray(tasks)?tasks:[]}); }
                       if(data.allReq) await dbSet('req','all',data.allReq);
                     } catch(e){ console.error(e); }
@@ -2332,7 +2343,7 @@ export default function App() {
       {showLabs&&<LabsModal onClose={()=>setShowLabs(false)} />}
       {showSummary&&<SummaryModal allData={allData} defs={goalDefs} onClose={()=>setShowSummary(false)} />}
       {resultModal&&<ResultModal cat={resultModal.cat} initialGroup={resultModal.initialGroup} groups={defsToGroups(goalDefs,resultModal.cat)} onManage={()=>setGoalModal(resultModal.cat)} allData={allData} onClose={()=>setResultModal(null)} />}
-      {goalModal&&<GoalDefModal initialCat={goalModal} defs={goalDefs} saveDefs={saveDefs} onClose={()=>setGoalModal(null)} />}
+      {goalModal&&<GoalDefModal initialCat={goalModal} defs={goalDefs} saveDefs={saveDefs} allData={allData} onClose={()=>setGoalModal(null)} />}
     </div>
   );
 }
