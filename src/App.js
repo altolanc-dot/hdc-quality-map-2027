@@ -2008,6 +2008,8 @@ export default function App() {
   const [savedGoals, setSavedGoals] = useState({});
   const allData = useMemo(()=>buildAllData(goalDefs, savedGoals),[goalDefs,savedGoals]);
   const [goalModal, setGoalModal] = useState(null);
+  const [goalSlots, setGoalSlots] = useState(0);
+  useEffect(()=>{ setGoalSlots(0); },[activePart,activeMember]);
   const saveDefs = async (fn) => {
     const latest = await dbGet(GOALDEFS_PATH[0],GOALDEFS_PATH[1]);
     const next = fn(Array.isArray(latest?.items)?latest.items:goalDefs);
@@ -2234,24 +2236,12 @@ export default function App() {
                     <div style={{height:"7px",background:"#d4b896",borderRadius:"4px",marginBottom:"14px",overflow:"hidden"}}>
                       <div style={{height:"100%",width:`${Math.min(totalRate,100)}%`,background:`linear-gradient(90deg,${part.color},${rateColor(totalRate)})`,borderRadius:"4px",transition:"width 0.5s"}} />
                     </div>
-                    <div style={{background:"#fff",border:"1px dashed #c4a882",borderRadius:"8px",padding:"10px 12px",marginBottom:"12px"}}>
-                      <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"6px"}}>
-                        <span style={{fontSize:"11px",fontWeight:"700",color:"#3b1f0a"}}>🎯 목표 선택</span>
-                        <span style={{fontSize:"9px",color:"#8b6a4a"}}>팀 목표 중 내가 맡을 목표를 체크하고, 아래에서 팀원 목표와 배점을 입력하세요</span>
-                        <button onClick={()=>setGoalModal("전략")} style={{marginLeft:"auto",padding:"1px 9px",background:"#f5ede4",border:"1px solid #d4b896",borderRadius:"8px",fontSize:"9px",color:"#6b4226",cursor:"pointer",fontWeight:"700"}}>⚙ 목표 등록·관리</button>
-                      </div>
-                      {goalDefs.length===0&&<div style={{fontSize:"10px",color:"#94a3b8"}}>등록된 팀 목표가 없습니다. 먼저 ⚙ 목표 등록·관리에서 전략·업무 목표를 등록하세요.</div>}
-                      {["전략","업무"].map(c=>{ const ds=goalDefs.filter(d=>d.cat===c); if(!ds.length) return null; const cc=c==="전략"?"#1d4ed8":"#166534"; return (
-                        <div key={c} style={{marginBottom:"4px"}}>
-                          <div style={{fontSize:"9px",fontWeight:"700",color:cc,margin:"4px 0 2px"}}>{c} 목표</div>
-                          {ds.map(d=>{ const on=!!savedGoals[member.name]?.[d.id]?.on; return (
-                            <label key={d.id} style={{display:"flex",alignItems:"flex-start",gap:"7px",padding:"4px 6px",borderRadius:"6px",cursor:"pointer",background:on?(c==="전략"?"#eff6ff":"#f0fdf4"):"transparent"}}>
-                              <input type="checkbox" checked={on} onChange={e=>toggleGoal(d.id,e.target.checked)} style={{marginTop:"2px"}} />
-                              <span style={{fontSize:"11px",color:"#1e293b"}}><b style={{color:cc}}>{d.title}</b>{d.desc&&<span style={{display:"block",fontSize:"9px",color:"#64748b",lineHeight:"1.4",whiteSpace:"pre-line"}}>{d.desc}</span>}</span>
-                            </label>); })}
-                        </div>); })}
+                    <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"12px"}}>
+                      <button onClick={()=>setGoalSlots(n=>n+1)} disabled={goalDefs.filter(d=>!savedGoals[member.name]?.[d.id]?.on).length-goalSlots<=0}
+                        style={{padding:"6px 16px",background:"#5c3317",border:"none",borderRadius:"8px",color:"#fff",fontSize:"11px",fontWeight:"700",cursor:"pointer",opacity:goalDefs.filter(d=>!savedGoals[member.name]?.[d.id]?.on).length-goalSlots<=0?0.4:1}}>+ 목표 추가</button>
+                      <span style={{fontSize:"10px",color:"#8b6a4a"}}>{goalDefs.length===0?"등록된 팀 목표가 없습니다. 먼저 ⚙ 목표 등록·관리에서 등록하세요.":"버튼을 누르고 목록에서 내가 맡을 목표를 고르세요."}</span>
+                      <button onClick={()=>setGoalModal("전략")} style={{marginLeft:"auto",padding:"2px 10px",background:"#f5ede4",border:"1px solid #d4b896",borderRadius:"8px",fontSize:"10px",color:"#6b4226",cursor:"pointer",fontWeight:"700"}}>⚙ 목표 등록·관리</button>
                     </div>
-                    {member.goals.length===0&&goalDefs.length>0&&<div style={{textAlign:"center",padding:"24px 10px",fontSize:"12px",color:"#8b6a4a"}}>선택한 목표가 없습니다. 위에서 맡을 목표를 체크하세요.</div>}
                     {member.goals.map((g,gi)=>{
                       const pct=g.배점>0?Math.round(((g.실적||0)/g.배점)*100):0;
                       // 전략: 파란, 업무: 초록, 개인: 브라운
@@ -2265,7 +2255,7 @@ export default function App() {
                               <span style={{fontSize:"9px",background:goalBgColor,color:goalTextColor,padding:"1px 7px",borderRadius:"8px",marginRight:"5px",fontWeight:"700",border:`1px solid ${goalBorderColor}40`}}>{g.cat}</span>
                               <span style={{fontSize:"12px",fontWeight:"600",color:"#1e293b"}}>{g.과제}</span>
                             </div>
-                            <span style={{fontSize:"10px",color:"#94a3b8",whiteSpace:"nowrap"}}>{g.배점}점</span>
+                            <button onClick={()=>toggleGoal(g.gid,false)} title="이 목표 해제" style={{background:"none",border:"none",color:"#c0703a",cursor:"pointer",fontSize:"10px",fontWeight:"700",padding:"0 4px"}}>✕ 해제</button><span style={{fontSize:"10px",color:"#94a3b8",whiteSpace:"nowrap"}}>{g.배점}점</span>
                           </div>
                           {g.desc&&<div style={{fontSize:"10px",color:"#64748b",lineHeight:"1.5",marginBottom:"6px",whiteSpace:"pre-line"}}>{g.desc}</div>}
                           <div style={{marginBottom:"7px"}}>
@@ -2296,6 +2286,18 @@ export default function App() {
                         </div>
                       );
                     })}
+                    {Array.from({length:goalSlots}).map((_,si)=>(
+                      <div key={"slot"+si} style={{background:"#fff",border:"1.5px dashed #8b5e3c",borderLeft:"4px solid #8b5e3c",borderRadius:"7px",padding:"12px 14px",marginBottom:"10px"}}>
+                        <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
+                          <select defaultValue="" onChange={e=>{ if(e.target.value){ toggleGoal(e.target.value,true); setGoalSlots(n=>Math.max(0,n-1)); } }}
+                            style={{flex:1,padding:"7px 8px",border:"1px solid #c4a882",borderRadius:"6px",fontSize:"12px",fontWeight:"600",color:"#3b1f0a",background:"#fffaf3",outline:"none",cursor:"pointer"}}>
+                            <option value="">▼ 목표를 선택하세요</option>
+                            {["전략","업무"].map(c=>{ const ds=goalDefs.filter(d=>d.cat===c&&!savedGoals[member.name]?.[d.id]?.on); return ds.length?(<optgroup key={c} label={c+" 목표"}>{ds.map(d=><option key={d.id} value={d.id}>{d.title}</option>)}</optgroup>):null; })}
+                          </select>
+                          <button onClick={()=>setGoalSlots(n=>Math.max(0,n-1))} style={{padding:"6px 12px",background:"#e8d5c0",border:"none",borderRadius:"6px",fontSize:"11px",color:"#6b4226",cursor:"pointer",fontWeight:"700"}}>취소</button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
