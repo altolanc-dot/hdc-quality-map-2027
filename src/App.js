@@ -878,11 +878,12 @@ function NoticeModal({ onClose }) {
 }
 
 // ── LABS 업무지시 관리 팝업 ────────────────────────────────────
+// CS 탭 = 기존 AS 문서 + CS 문서를 합쳐서 표시 (저장은 원래 문서에 그대로 보관)
 const LABS_PARTS = [
-  {key:"AS",   label:"AS",   color:"#5b6bb0"},
   {key:"CS",   label:"CS",   color:"#4f8a8c"},
   {key:"소송", label:"소송", color:"#6a5f9e"},
 ];
+const LABS_DOCS = ["AS","CS","소송"];
 const LABS_STATUS       = ["미착수","진행중","완료","보류"];
 const LABS_STATUS_COLOR = {미착수:"#64748b",진행중:"#b8860b",완료:"#4a7c59",보류:"#7c86b8"};
 const LABS_STATUS_BG    = {미착수:"#f1f5f9",진행중:"#fef8e7",완료:"#e8f5ed",보류:"#f1f3fb"};
@@ -892,7 +893,7 @@ const labsToday = () => { const d=new Date(); return `${d.getFullYear()}-${Strin
 const labsDiff  = (target,today) => Math.round((new Date(target+"T00:00:00")-new Date(today+"T00:00:00"))/86400000);
 
 function LabsModal({ onClose }) {
-  const [part, setPart]     = useState("AS");
+  const [part, setPart]     = useState("CS");
   const [data, setData]     = useState({AS:[],CS:[],소송:[]});
   const [loaded, setLoaded] = useState(false);
   const [filter, setFilter] = useState("미완료");
@@ -901,9 +902,9 @@ function LabsModal({ onClose }) {
 
   useEffect(()=>{
     let alive=true;
-    Promise.all(LABS_PARTS.map(p=>dbGet('labs',p.key))).then(res=>{
+    Promise.all(LABS_DOCS.map(k=>dbGet('labs',k))).then(res=>{
       if(!alive) return;
-      const next={}; LABS_PARTS.forEach((p,i)=>{ next[p.key]=res[i]?.items||[]; });
+      const next={}; LABS_DOCS.forEach((k,i)=>{ next[k]=res[i]?.items||[]; });
       setData(next); setLoaded(true);
     });
     return ()=>{ alive=false; };
@@ -911,19 +912,34 @@ function LabsModal({ onClose }) {
 
   // 저장 직전에 최신 데이터를 다시 읽어 반영 (여러 명이 열어둬도 서로 덮어쓰지 않도록)
   const mutate = async (key, fn) => {
+    if(key==="CS"){
+      const [la,lc] = await Promise.all([dbGet('labs','AS'),dbGet('labs','CS')]);
+      const curA = la?.items || data.AS || [];
+      const curC = lc?.items || data.CS || [];
+      const combined = [...curA.map(it=>({...it,_src:"AS"})),...curC.map(it=>({...it,_src:"CS"}))];
+      const next = fn(combined);
+      const strip = it => { const {_src,...r}=it; return r; };
+      const nextA = next.filter(it=>it._src==="AS").map(strip);
+      const nextC = next.filter(it=>it._src!=="AS").map(strip);
+      setData(prev=>({...prev,AS:nextA,CS:nextC}));
+      dbSet('labs','AS',{items:nextA});
+      dbSet('labs','CS',{items:nextC});
+      return;
+    }
     const latest = await dbGet('labs',key);
     const cur = latest?.items || data[key] || [];
     const next = fn(cur);
     setData(prev=>({...prev,[key]:next}));
     dbSet('labs',key,{items:next});
   };
+  const listOf = key => key==="CS" ? [...(data.AS||[]).map(it=>({...it,_src:"AS"})),...(data.CS||[]).map(it=>({...it,_src:"CS"}))] : (data[key]||[]);
 
   const saveForm = () => {
     if(!form.업무지시.trim()) return;
     const now = new Date().toISOString().slice(0,16).replace("T"," ");
     const log = [...(form.이력||[])];
     if((form.새진행||"").trim()) log.push({날짜:today,내용:form.새진행.trim()});
-    const {새진행,...rest} = form;
+    const {새진행,_src,...rest0} = form; const rest = {...rest0, ...(_src?{_src}:{})};
     const f = {...rest, 이력:log, 진행사항:log.length?log[log.length-1].내용:"", 완료일: form.상태==="완료" ? (form.완료일||today) : ""};
     mutate(part, cur=>{
       if(f.id) return cur.map(it=>it.id===f.id?{...it,...f,수정일:now}:it);
@@ -937,7 +953,7 @@ function LabsModal({ onClose }) {
   const isDone  = it => it.상태==="완료";
   const overdue = it => !isDone(it) && it.목표일 && it.목표일<today;
   const pInfo   = LABS_PARTS.find(p=>p.key===part);
-  const items   = data[part]||[];
+  const items   = listOf(part);
   const shown   = items
     .filter(it=> filter==="전체" ? true : filter==="완료" ? isDone(it) : filter==="지연" ? overdue(it) : !isDone(it))
     .sort((a,b)=>{ if(isDone(a)!==isDone(b)) return isDone(a)?1:-1; return (a.목표일||"9999").localeCompare(b.목표일||"9999"); });
@@ -962,7 +978,7 @@ function LabsModal({ onClose }) {
         {/* 파트 탭 */}
         <div style={{padding:"10px 20px 0",background:"#fff",borderBottom:"1px solid #e2e8f0",display:"flex",gap:"6px",flexShrink:0}}>
           {LABS_PARTS.map(p=>{
-            const list=data[p.key]||[];
+            const list=listOf(p.key);
             const open=list.filter(it=>!isDone(it)).length;
             const late=list.filter(overdue).length;
             const isA=part===p.key;
@@ -1331,6 +1347,16 @@ const ORG27 = {
   소송:{ desc:"준공 단지 하자소송 및 분쟁 관리", to:3, roster:[
     {name:"장효린"},{name:"박형건"},{name:"임병근"} ]},
 };
+// 조직도 표시용 그룹 (데이터 키는 BS/AS 그대로 유지, 화면에서는 CS로 묶음)
+const ORG_GROUPS = {
+  QC:  { keys:["QC"], desc:"현장품질점검" },
+  CS:  { keys:["BS","AS"], desc:"BS 점검·입주초기 관리 및 준공 단지 AS 관리" },
+  소송:{ keys:["소송"], desc:"준공 단지 하자소송 및 분쟁 관리" },
+};
+const ORG_GROUP_KEYS = Object.keys(ORG_GROUPS);
+const groupColor = g => MEMBERS[ORG_GROUPS[g].keys[0]].color;
+const groupTo = g => ORG_GROUPS[g].keys.reduce((a,k)=>a+ORG27[k].to,0);
+const groupRosterRaw = g => ORG_GROUPS[g].keys.flatMap(k=>ORG27[k].roster.map(r=>({...r,_pk:k,role:r.role})));
 const isActiveMember = m => !m.exclude; // 집계 제외 인원(exclude)
 function Bar({ rate, color, height="5px" }) {
   return (<div style={{height,background:"#dfe3ec",borderRadius:"3px",overflow:"hidden",marginTop:"4px"}}><div style={{height:"100%",width:`${Math.min(rate,100)}%`,background:color||rateColor(rate),borderRadius:"3px",transition:"width 0.5s"}} /></div>);
@@ -1396,15 +1422,15 @@ function MemberTrend({ name, current }) {
 }
 function TrendModal({ trend, allData, onClose }) {
   const months=Object.keys(trend).sort();
-  const partKeys=Object.keys(MEMBERS);
+  const partKeys=ORG_GROUP_KEYS;
   const [mode,setMode]=useState("part");
   const [pk,setPk]=useState(partKeys[0]);
   let series=[];
   if(mode==="part"){
     series=[{name:"팀 전체",color:"#1f2540",bold:true,values:Object.fromEntries(months.map(m=>[m,trend[m].team]))},
-      ...partKeys.map(k=>({name:k,color:MEMBERS[k].color,values:Object.fromEntries(months.map(m=>[m,(trend[m].parts||{})[k]]))}))];
+      ...partKeys.map(k=>({name:k,color:groupColor(k),values:Object.fromEntries(months.map(m=>[m,(trend[m].parts||{})[k]]))}))];
   } else {
-    const names=allData[pk].filter(isActiveMember).map(m=>m.name);
+    const names=ORG_GROUPS[pk].keys.flatMap(kk=>allData[kk].filter(isActiveMember)).map(m=>m.name);
     series=names.map((nm,i)=>({name:nm,color:TREND_PALETTE[i%TREND_PALETTE.length],values:Object.fromEntries(months.map(m=>[m,(trend[m].members||{})[nm]]))}));
   }
   const tab=(active)=>({padding:"5px 14px",border:"1px solid "+(active?"#4f5ba6":"#dfe3ec"),background:active?"#4f5ba6":"#fff",color:active?"#fff":"#4b5563",borderRadius:"14px",fontSize:"11px",fontWeight:"700",cursor:"pointer"});
@@ -1419,7 +1445,7 @@ function TrendModal({ trend, allData, onClose }) {
           <div style={{display:"flex",gap:"6px",alignItems:"center",marginBottom:"10px",flexWrap:"wrap"}}>
             <button onClick={()=>setMode("part")} style={tab(mode==="part")}>팀·파트</button>
             <button onClick={()=>setMode("member")} style={tab(mode==="member")}>팀원별</button>
-            {mode==="member"&&<select value={pk} onChange={e=>setPk(e.target.value)} style={{padding:"4px 8px",border:"1px solid #dfe3ec",borderRadius:"8px",fontSize:"11px"}}>{partKeys.map(k=><option key={k} value={k}>{MEMBERS[k].label}</option>)}</select>}
+            {mode==="member"&&<select value={pk} onChange={e=>setPk(e.target.value)} style={{padding:"4px 8px",border:"1px solid #dfe3ec",borderRadius:"8px",fontSize:"11px"}}>{partKeys.map(k=><option key={k} value={k}>{k} 파트</option>)}</select>}
             <span style={{marginLeft:"auto",fontSize:"10px",color:"#6b7385"}}>월별 기록 · 해당 월 마지막으로 저장된 값</span>
           </div>
           {months.length===0?<div style={{padding:"40px 0",textAlign:"center",fontSize:"12px",color:"#8b93a8"}}>아직 기록이 없습니다.</div>:<TrendChart months={months} series={series} />}
@@ -1457,7 +1483,7 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
   const [overId, setOverId] = useState(null);
   useEffect(()=>{ let alive=true; dbGet('settings','orgOrder2027').then(d=>{ if(alive&&d) setOrderMap(d); }).catch(()=>{}); return ()=>{ alive=false; }; },[]);
   const rosterOf = (pk) => {
-    const items = ORG27[pk].roster.map((r,i)=>({...r,_id:r.vacant?`v${i}`:r.name}));
+    const items = groupRosterRaw(pk).map((r,i)=>({...r,_id:r.vacant?`v${i}`:r.name}));
     const saved = Array.isArray(orderMap[pk])?orderMap[pk]:null;
     if(!saved) return items;
     const idx = r => { const k=saved.indexOf(r._id); return k<0?999:k; };
@@ -1487,7 +1513,7 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
   useEffect(()=>{ let alive=true; dbGet('settings','trend2027').then(d=>{ if(alive){ setTrend(d||{}); setTrendLoaded(true); } }).catch(()=>{ if(alive) setTrendLoaded(true); }); return ()=>{ alive=false; }; },[]);
   const snapshot = useMemo(()=>{
     const members={}, parts={}; let all=[];
-    partKeys.forEach(k=>{ const act=allData[k].filter(isActiveMember); act.forEach(m=>{ members[m.name]=calcRate(m.goals); }); parts[k]=act.length?Math.round(act.reduce((x,m)=>x+calcRate(m.goals),0)/act.length):0; all=all.concat(act); });
+    ORG_GROUP_KEYS.forEach(g=>{ const act=ORG_GROUPS[g].keys.flatMap(kk=>allData[kk].filter(isActiveMember)); act.forEach(m=>{ members[m.name]=calcRate(m.goals); }); parts[g]=act.length?Math.round(act.reduce((x,m)=>x+calcRate(m.goals),0)/act.length):0; all=all.concat(act); });
     return { team: all.length?Math.round(all.reduce((x,m)=>x+calcRate(m.goals),0)/all.length):0, parts, members };
   },[allData]);
   const monthKey = trendMonthKey();
@@ -1673,7 +1699,7 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
           <div style={{fontSize:"10px",color:"#4b5563"}}>총 {partKeys.reduce((x,k)=>x+allData[k].filter(isActiveMember).length,0)}명 <span style={{color:"#4f5ba6",fontWeight:"700"}}>· 추이 보기 ›</span></div>
           <TrendSpark values={teamSeries} />
           <div style={{display:"flex",flexDirection:"column",gap:"5px",marginTop:"auto"}}>
-            {partKeys.map(k=>{ const pm=allData[k].filter(isActiveMember); const av=pm.length?Math.round(pm.reduce((x,m)=>x+calcRate(m.goals),0)/pm.length):0; return (
+            {ORG_GROUP_KEYS.map(k=>{ const pm=ORG_GROUPS[k].keys.flatMap(kk=>allData[kk].filter(isActiveMember)); const av=pm.length?Math.round(pm.reduce((x,m)=>x+calcRate(m.goals),0)/pm.length):0; return (
               <div key={k} style={{display:"flex",alignItems:"center",gap:"6px",fontSize:"10px"}}>
                 <span style={{width:"34px",fontWeight:"700",color:"#4b5563"}}>{k}</span>
                 <div style={{flex:1,height:"4px",background:"#f3f4f8",borderRadius:"2px",overflow:"hidden"}}><div style={{height:"100%",width:`${Math.min(av,100)}%`,background:"#4f5ba6",borderRadius:"2px"}} /></div>
@@ -1726,9 +1752,9 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
         </div>
       </div>
       <div style={{flexShrink:0,padding:"0 16px 16px",width:"100%",boxSizing:"border-box"}}>
-        <div style={{display:"grid",gridTemplateColumns:"2fr 1fr 1fr 1fr",gap:"10px"}}>
-          {["QC","BS","AS","소송"].map((pk,ci,arr)=>{
-            const pd=MEMBERS[pk]; const og=ORG27[pk];
+        <div style={{display:"grid",gridTemplateColumns:"2fr 2fr 1fr",gap:"10px"}}>
+          {ORG_GROUP_KEYS.map((pk,ci,arr)=>{
+            const pd={color:groupColor(pk)}; const og={desc:ORG_GROUPS[pk].desc,to:groupTo(pk),roster:groupRosterRaw(pk)};
             const po=og.roster.filter(r=>!r.vacant).length;
             return (
               <div key={pk} style={{position:"relative"}}>
@@ -1743,7 +1769,7 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
                       <span style={{fontSize:fs(8,0.53,12),fontWeight:"800",color:"#fff",background:po<og.to?"#c0703a":pd.color,padding:"2px 8px",borderRadius:"8px"}}>PO {po}</span>
                     </div>
                   </div>
-                  <div style={{display:"grid",gridTemplateColumns:pk==="QC"?"1fr 1fr":"1fr",gap:"6px",padding:"8px"}}>
+                  <div style={{display:"grid",gridTemplateColumns:pk==="소송"?"1fr":"1fr 1fr",gap:"6px",padding:"8px"}}>
                     {rosterOf(pk).map((r,ri)=>{
                       if(r.vacant) return (
                         <div key={ri} {...dnd(pk,r)} style={{outline:dOut(pk,r),cursor:"grab",display:"flex",alignItems:"center",gap:"9px",padding:"8px",border:"1.5px dashed #cbd5e1",borderRadius:"8px",background:"#fafafa",minHeight:fs(52,3.8,92),boxSizing:"border-box"}}>
@@ -1751,8 +1777,8 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
                           <div style={{fontSize:fs(10,0.7,16),fontWeight:"700",color:"#94a3b8",display:"flex",alignItems:"center",gap:"5px"}}>공석{r.role&&<span style={{fontSize:fs(7,0.47,11),fontWeight:"700",color:"#94a3b8",border:"1px solid #cbd5e1",padding:"0 6px",borderRadius:"8px"}}>{r.role}</span>}</div>
                         </div>
                       );
-                      const mi=allData[pk].findIndex(m=>m.name===r.name);
-                      const m=allData[pk][mi];
+                      const mi=allData[r._pk].findIndex(m=>m.name===r.name);
+                      const m=allData[r._pk][mi];
                       const rate=m?calcRate(m.goals):0;
                       const tasks=allWork[r.name]||[];
                       const ld=(()=>{
@@ -1763,7 +1789,7 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
                         return mm?`${mm[2].padStart(2,"0")}-${mm[3].padStart(2,"0")}`:str.slice(0,5);
                       })();
                       return (
-                        <div key={ri} {...dnd(pk,r)} onClick={()=>onNavigate(pk,mi>=0?mi:0)}
+                        <div key={ri} {...dnd(pk,r)} onClick={()=>onNavigate(r._pk,mi>=0?mi:0)}
                           onMouseEnter={e=>{ e.currentTarget.style.background="#eef0ff"; e.currentTarget.style.borderColor=pd.color; e.currentTarget.style.transform="translateY(-1px)"; }}
                           onMouseLeave={e=>{ e.currentTarget.style.background="#fff"; e.currentTarget.style.borderColor="#e6e9f1"; e.currentTarget.style.transform="none"; }}
                           style={{outline:dOut(pk,r),display:"flex",alignItems:"center",gap:"9px",padding:"8px",border:"1px solid #e6e9f1",borderRadius:"8px",background:"#fff",cursor:"pointer",minHeight:fs(52,3.8,92),boxSizing:"border-box",transition:"all 0.12s"}}>
@@ -2293,8 +2319,8 @@ export default function App() {
           : <>
               {/* 팀원 사이드바 */}
               <div style={{width:"160px",minWidth:"160px",background:"#f3f4f8",borderRight:"1px solid #e3e6ee",overflowY:"auto"}}>
-                {members.map((m,i)=>{ const r=calcRate(m.goals); const isA=activeMember===i;
-                  return <button key={m.name} onClick={()=>setActiveMember(i)} style={{display:"block",width:"100%",padding:"12px 14px",textAlign:"left",border:"none",cursor:"pointer",background:isA?"#fff":(m.exclude?"#e7e2dc":"transparent"),opacity:m.exclude?0.75:1,borderLeft:`3px solid ${isA?part.color:"transparent"}`,borderBottom:"1px solid #dfe3ec"}}>
+                {(()=>{ const g=ORG_GROUP_KEYS.find(k=>ORG_GROUPS[k].keys.includes(activePart))||"QC"; return ORG_GROUPS[g].keys.flatMap(k=>allData[k].map((m,i)=>({m,i,k}))); })().map(({m,i,k})=>{ const r=calcRate(m.goals); const isA=activePart===k&&activeMember===i;
+                  return <button key={k+m.name} onClick={()=>{ setActivePart(k); setActiveMember(i); }} style={{display:"block",width:"100%",padding:"12px 14px",textAlign:"left",border:"none",cursor:"pointer",background:isA?"#fff":(m.exclude?"#e7e2dc":"transparent"),opacity:m.exclude?0.75:1,borderLeft:`3px solid ${isA?part.color:"transparent"}`,borderBottom:"1px solid #dfe3ec"}}>
                     <div style={{fontSize:"13px",fontWeight:isA?"700":"400",color:m.exclude?"#8d857c":(isA?"#1b1f4b":"#4b5580")}}>{m.name}{m.exclude&&<span style={{marginLeft:"5px",fontSize:"9px",fontWeight:"700",color:"#78716c",background:"#d6d3d1",padding:"1px 6px",borderRadius:"8px"}}>제외</span>}</div>
                     <div style={{fontSize:"10px",color:rateColor(r),marginTop:"3px"}}>달성 {r}%</div>
                     <Bar rate={r} />
@@ -2328,7 +2354,7 @@ export default function App() {
                     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"10px"}}>
                       <div style={{display:"flex",alignItems:"center",gap:"12px"}}>
                         {PHOTOS[member.name]&&<img src={PHOTOS[member.name]} alt={member.name} style={{width:"52px",height:"66px",objectFit:"cover",borderRadius:"6px",border:"1px solid #dfe3ec",flexShrink:0}} />}
-                        <span style={{fontSize:"9px",fontWeight:"700",color:part.color,background:part.color+"18",border:`1px solid ${part.color}50`,padding:"2px 8px",borderRadius:"8px"}}>{part.label.replace(" 파트","")}</span>
+                        <span style={{fontSize:"9px",fontWeight:"700",color:part.color,background:part.color+"18",border:`1px solid ${part.color}50`,padding:"2px 8px",borderRadius:"8px"}}>{ORG_GROUP_KEYS.find(g=>ORG_GROUPS[g].keys.includes(activePart))||part.label.replace(" 파트","")}</span>
                         <div style={{fontSize:"20px",fontWeight:"800",color:"#1b1f4b"}}>{member.name}</div>
                         <div style={{fontSize:"10px",color:"#5b6491"}}>전략 {member.전략}점 · 업무 {member.업무}점 · 합계 {member.전략+member.업무}점</div>
                       </div>
