@@ -1518,13 +1518,28 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
 
       {/* ── 섹션 1: 2026년 품질팀 목표 진행현황 ── */}
       <div style={{padding:"8px 16px 4px",flexShrink:0}}>
+       <div style={{display:"flex",gap:"10px",alignItems:"stretch"}}>
+        <div style={{width:"230px",flexShrink:0,background:"linear-gradient(135deg,#2f3764,#4f5ba6)",borderRadius:"8px",padding:"10px 14px",color:"#fff",display:"flex",flexDirection:"column",boxSizing:"border-box"}}>
+          <div style={{fontSize:"10px",color:"#c7d2fe"}}>팀 목표달성률</div>
+          <div style={{fontSize:"34px",fontWeight:"900",lineHeight:1.1,margin:"2px 0"}}>{(()=>{ const act=partKeys.flatMap(k=>allData[k].filter(isActiveMember)); return act.length?Math.round(act.reduce((x,m)=>x+calcRate(m.goals),0)/act.length):0; })()}<span style={{fontSize:"14px"}}>%</span></div>
+          <div style={{fontSize:"10px",color:"#c7d2fe",marginBottom:"8px"}}>총 {partKeys.reduce((x,k)=>x+allData[k].filter(isActiveMember).length,0)}명</div>
+          <div style={{display:"flex",flexDirection:"column",gap:"5px",marginTop:"auto"}}>
+            {partKeys.map(k=>{ const pm=allData[k].filter(isActiveMember); const av=pm.length?Math.round(pm.reduce((x,m)=>x+calcRate(m.goals),0)/pm.length):0; return (
+              <div key={k} style={{display:"flex",alignItems:"center",gap:"6px",fontSize:"10px"}}>
+                <span style={{width:"34px",fontWeight:"700",color:"#e0e7ff"}}>{k}</span>
+                <div style={{flex:1,height:"4px",background:"rgba(255,255,255,0.22)",borderRadius:"2px",overflow:"hidden"}}><div style={{height:"100%",width:`${Math.min(av,100)}%`,background:"#fff",borderRadius:"2px"}} /></div>
+                <span style={{width:"30px",textAlign:"right",fontWeight:"800"}}>{av}%</span>
+              </div>); })}
+          </div>
+        </div>
+        <div style={{flex:1,minWidth:0}}>
         <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"6px"}}>
           <div style={{width:"3px",height:"14px",background:"#5b7db5",borderRadius:"2px"}} />
           <span style={{fontSize:"11px",fontWeight:"700",color:"#1e293b",letterSpacing:"0.5px"}}>2027년 목표 진행현황</span>
           <div style={{flex:1,height:"1px",background:"#cbd5ea"}} />
         </div>
         <div style={{display:"flex",gap:"8px"}}>
-          <div style={{flex:1,background:"#fff",border:"1px solid #cbd5ea",borderTop:"3px solid #5b7db5",borderRadius:"7px",padding:"8px 12px"}}>
+          <div style={{flex:1,minWidth:0,background:"#fff",border:"1px solid #cbd5ea",borderTop:"3px solid #5b7db5",borderRadius:"7px",padding:"8px 12px",maxHeight:"188px",overflowY:"auto"}}>
             <div style={{fontSize:"9px",fontWeight:"700",color:"#3f5c94",marginBottom:"6px",display:"flex",alignItems:"center",gap:"5px"}}>
               <span style={{width:"8px",height:"8px",borderRadius:"2px",background:"#5b7db5",display:"inline-block"}} />
               전략 목표 진행현황
@@ -1533,7 +1548,7 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
             {STRATEGY_ITEMS.length===0&&emptyGoalBox("전략")}
             {STRATEGY_ITEMS.map((item,i)=><ItemBar key={i} item={item} cat="전략" idx={i} isLast={i===STRATEGY_ITEMS.length-1} />)}
           </div>
-          <div style={{flex:1,background:"#fff",border:"1px solid #c9e0d3",borderTop:"3px solid #5a9a7a",borderRadius:"7px",padding:"8px 12px"}}>
+          <div style={{flex:1,background:"#fff",border:"1px solid #c9e0d3",borderTop:"3px solid #5a9a7a",borderRadius:"7px",padding:"8px 12px",maxHeight:"188px",overflowY:"auto"}}>
             <div style={{fontSize:"9px",fontWeight:"700",color:"#2f6b4f",marginBottom:"6px",display:"flex",alignItems:"center",gap:"5px"}}>
               <span style={{width:"8px",height:"8px",borderRadius:"2px",background:"#5a9a7a",display:"inline-block"}} />
               업무 목표 진행현황
@@ -1543,6 +1558,8 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
             {WORK_ITEMS.map((item,i)=><ItemBar key={i} item={item} cat="업무" idx={i} isLast={i===WORK_ITEMS.length-1} />)}
           </div>
         </div>
+        </div>
+       </div>
       </div>
 
       {/* ── 섹션 2: 2027 품질팀 업무맵 (조직도) ── */}
@@ -2117,32 +2134,6 @@ export default function App() {
 
       {/* 탭 - 파트별 요약 카드 */}
       <div style={{display:"flex",background:"#e6e9fb",borderBottom:"1px solid #aab2e6",flexShrink:0,alignItems:"stretch",padding:"6px 12px",gap:"6px"}}>
-        {/* 팀 목표달성률 */}
-        <div onClick={()=>setActiveTab("dashboard")} style={{background:"linear-gradient(135deg,#2f3764,#4f5ba6)",borderRadius:"8px",padding:"6px 12px",color:"#fff",display:"flex",flexDirection:"column",justifyContent:"center",minWidth:"90px",flexShrink:0,cursor:"pointer"}}>
-          <div style={{fontSize:"8px",color:"#c7d2fe",marginBottom:"1px"}}>팀 목표달성률</div>
-          <div style={{fontSize:"20px",fontWeight:"900",lineHeight:1}}>{Object.values(allData).flat().filter(isActiveMember).length>0?Math.round(Object.entries(MEMBERS).reduce((s,[p])=>s+allData[p].filter(isActiveMember).reduce((ss,m)=>ss+calcRate(m.goals),0),0)/Object.values(MEMBERS).reduce((s,pd)=>s+pd.members.filter(isActiveMember).length,0)):0}<span style={{fontSize:"9px"}}>%</span></div>
-          <div style={{fontSize:"8px",color:"#c7d2fe",marginTop:"1px"}}>총 {Object.values(MEMBERS).reduce((s,pd)=>s+pd.members.filter(isActiveMember).length,0)}명</div>
-        </div>
-        {/* 파트별 목표 카드 */}
-        {Object.entries(MEMBERS).map(([key,pd])=>{
-          const pm=allData[key];
-          const avg=Math.round(pm.reduce((s,m)=>s+calcRate(m.goals),0)/pm.length);
-          const isA=activeTab==="detail"&&activePart===key;
-          const rc2=r=>r>=80?"#4a7c59":r>=50?"#b8860b":"#c0703a";
-          return (
-            <div key={key} onClick={()=>{ setActiveTab("detail"); setActivePart(key); setActiveMember(firstIdx(key)); }}
-              onMouseEnter={e=>e.currentTarget.style.boxShadow=`0 2px 8px ${pd.color}40`}
-              onMouseLeave={e=>e.currentTarget.style.boxShadow="none"}
-              style={{background:"#fff",border:`1px solid ${pd.color}30`,borderTop:`3px solid ${isA?pd.color:pd.color+"80"}`,borderRadius:"8px",padding:"5px 10px",cursor:"pointer",flex:1,display:"flex",flexDirection:"column",justifyContent:"space-between",transition:"all 0.15s",boxShadow:isA?`0 2px 8px ${pd.color}40`:"none",opacity:isA?1:0.85}}>
-              <div style={{fontSize:"9px",color:pd.color,fontWeight:"700"}}>{pd.label}</div>
-              <div style={{fontSize:"18px",fontWeight:"900",color:rc2(avg),lineHeight:1}}>{avg}<span style={{fontSize:"8px"}}>%</span></div>
-              <div style={{height:"3px",background:"#dfe3f7",borderRadius:"2px",overflow:"hidden"}}>
-                <div style={{height:"100%",width:`${Math.min(avg,100)}%`,background:pd.color,borderRadius:"2px"}} />
-              </div>
-            </div>
-          );
-        })}
-        <div style={{width:"1px",background:"#aab2e6",flexShrink:0,margin:"2px 0"}} />
         {/* 전체 업무 */}
         <div onClick={()=>setActiveTab("dashboard")} style={{background:"linear-gradient(135deg,#2f3764,#4f5ba6)",borderRadius:"8px",padding:"6px 12px",color:"#fff",display:"flex",flexDirection:"column",justifyContent:"center",minWidth:"90px",flexShrink:0,cursor:"pointer"}}>
           <div style={{fontSize:"8px",color:"rgba(255,255,255,0.7)",marginBottom:"1px"}}>전체 업무</div>
