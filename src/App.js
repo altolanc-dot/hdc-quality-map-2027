@@ -2127,37 +2127,37 @@ export default function App() {
   return (
     <div style={{fontFamily:"'Noto Sans KR','Malgun Gothic',sans-serif",background:"#f8f9fc",color:"#3b2a1a",display:"flex",flexDirection:"column",position:"fixed",top:0,left:0,right:0,bottom:0,overflow:"hidden",boxSizing:"border-box"}}>
       {/* 헤더 */}
-      <div style={{background:"#fff",borderBottom:"1px solid #e5e7ef",padding:"12px 28px",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0}}>
+      <div style={{background:"linear-gradient(135deg,#2f3a7a,#4553a0)",borderBottom:"1px solid #2f3a7a",padding:"12px 28px",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0}}>
         <div style={{display:"flex",alignItems:"center",gap:"12px"}}>
           <div style={{width:"4px",height:"28px",background:"linear-gradient(#f97316,#fb923c)",borderRadius:"2px",boxShadow:"0 0 8px #f9731680"}} />
           <div onClick={()=>setActiveTab("dashboard")} style={{cursor:"pointer"}}
             onMouseEnter={e=>{ e.currentTarget.querySelector('.title-text').style.opacity="0.75"; e.currentTarget.querySelector('.title-hint').style.opacity="1"; }}
             onMouseLeave={e=>{ e.currentTarget.querySelector('.title-text').style.opacity="1"; e.currentTarget.querySelector('.title-hint').style.opacity="0"; }}>
-            <div style={{fontSize:"10px",letterSpacing:"4px",color:"#4b5563",textTransform:"uppercase",fontWeight:"600"}}>2027</div>
+            <div style={{fontSize:"10px",letterSpacing:"4px",color:"#c7d2fe",textTransform:"uppercase",fontWeight:"600"}}>2027</div>
             <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
-              <div className="title-text" style={{fontSize:"16px",fontWeight:"700",color:"#1f2540",letterSpacing:"0.3px",transition:"opacity 0.15s"}}>품질팀 업무맵</div>
-              <div className="title-hint" style={{fontSize:"10px",color:"#6b7385",opacity:0,transition:"opacity 0.15s",whiteSpace:"nowrap"}}>📊 대시보드로 이동</div>
+              <div className="title-text" style={{fontSize:"16px",fontWeight:"700",color:"#fff",letterSpacing:"0.3px",transition:"opacity 0.15s"}}>품질팀 업무맵</div>
+              <div className="title-hint" style={{fontSize:"10px",color:"rgba(255,255,255,0.7)",opacity:0,transition:"opacity 0.15s",whiteSpace:"nowrap"}}>📊 대시보드로 이동</div>
             </div>
           </div>
         </div>
         <div style={{display:"flex",gap:"6px",alignItems:"center"}}>
           {/* 전략: 파란 버튼, 업무: 초록 버튼, 개인: 브라운 버튼 */}
           {[
-            {cat:"전략", bg:"#dfe3ec", border:"#dfe3ec"},
-            {cat:"업무", bg:"#ffffff",  border:"#dfe3ec"},
+            {cat:"전략", bg:"rgba(255,255,255,0.16)", border:"rgba(255,255,255,0.35)"},
+            {cat:"업무", bg:"rgba(255,255,255,0.16)", border:"rgba(255,255,255,0.35)"},
           ].map(({cat,bg,border})=>{ const cnt=Object.values(allData).flat().reduce((s,m)=>s+m.goals.filter(g=>g.cat===cat&&g.배점>0&&(g.결과||"").trim()).length,0);
             return <button key={cat} onClick={()=>setResultModal({cat,initialGroup:0})}
-              style={{display:"flex",alignItems:"center",gap:"5px",padding:"5px 14px",background:bg,border:`1px solid ${border}`,borderRadius:"16px",color:"#4b5563",fontSize:"11px",fontWeight:"600",cursor:"pointer"}}>
-              {cat} 목표{cnt>0&&<span style={{background:"#f3f4f8",color:"#1f2540",fontSize:"10px",fontWeight:"800",padding:"1px 6px",borderRadius:"9px"}}>{cnt}</span>}
+              style={{display:"flex",alignItems:"center",gap:"5px",padding:"5px 14px",background:bg,border:`1px solid ${border}`,borderRadius:"16px",color:"#fff",fontSize:"11px",fontWeight:"600",cursor:"pointer"}}>
+              {cat} 목표{cnt>0&&<span style={{background:"rgba(255,255,255,0.28)",color:"#fff",fontSize:"10px",fontWeight:"800",padding:"1px 6px",borderRadius:"9px"}}>{cnt}</span>}
             </button>; })}
-          <div style={{width:"1px",height:"20px",background:"#f3f4f8"}} />
-          <button onClick={()=>setShowAIWork(true)} style={{padding:"4px 10px",background:"#ffffff",border:"1px solid #dfe3ec",borderRadius:"10px",color:"#4b5563",fontSize:"12px",fontWeight:"700",cursor:"pointer"}}>🤖 AI업무전환</button>
-          <button onClick={()=>setShowNotice(true)} style={{padding:"4px 10px",background:"#f3f4f8",border:"1px solid #e3e6ee",borderRadius:"10px",color:"#4b5563",fontSize:"12px",cursor:"pointer"}}>📢 공지</button>
-          <button onClick={()=>setShowLabs(true)} style={{padding:"4px 12px",background:"#ffffff",border:"1px solid #dfe3ec",borderRadius:"10px",color:"#4b5563",fontSize:"11px",fontWeight:"700",cursor:"pointer"}}>🧪 LABS</button>
-          <button onClick={()=>setShowSummary(true)} style={{padding:"4px 12px",background:"#ffffff",border:"1px solid #dfe3ec",borderRadius:"10px",color:"#4b5563",fontSize:"11px",fontWeight:"700",cursor:"pointer"}}>📋 Summary</button>
-          <div style={{width:"1px",height:"20px",background:"#f3f4f8"}} />
-          <button onClick={()=>{ const bk={allData,allWork,allReq,savedAt:new Date().toISOString()}; navigator.clipboard.writeText(JSON.stringify(bk)).then(()=>alert("✅ 백업 완료!")).catch(()=>alert("클립보드 복사 실패")); }} style={{padding:"4px 8px",background:"#f3f4f8",border:"1px solid #e3e6ee",borderRadius:"10px",color:"#4b5563",fontSize:"13px",cursor:"pointer"}}>BK</button>
-          <button onClick={()=>{ setRestoreText(""); setRestoreModal(true); }} style={{padding:"4px 8px",background:"#f3f4f8",border:"1px solid #e3e6ee",borderRadius:"10px",color:"#4b5563",fontSize:"13px",cursor:"pointer"}}>RS</button>
+          <div style={{width:"1px",height:"20px",background:"rgba(255,255,255,0.25)"}} />
+          <button onClick={()=>setShowAIWork(true)} style={{padding:"4px 10px",background:"rgba(255,255,255,0.12)",border:"1px solid rgba(255,255,255,0.3)",borderRadius:"10px",color:"#fff",fontSize:"12px",fontWeight:"700",cursor:"pointer"}}>🤖 AI업무전환</button>
+          <button onClick={()=>setShowNotice(true)} style={{padding:"4px 10px",background:"rgba(255,255,255,0.08)",border:"1px solid rgba(255,255,255,0.22)",borderRadius:"10px",color:"#fff",fontSize:"12px",cursor:"pointer"}}>📢 공지</button>
+          <button onClick={()=>setShowLabs(true)} style={{padding:"4px 12px",background:"rgba(255,255,255,0.12)",border:"1px solid rgba(255,255,255,0.3)",borderRadius:"10px",color:"#fff",fontSize:"11px",fontWeight:"700",cursor:"pointer"}}>🧪 LABS</button>
+          <button onClick={()=>setShowSummary(true)} style={{padding:"4px 12px",background:"rgba(255,255,255,0.12)",border:"1px solid rgba(255,255,255,0.3)",borderRadius:"10px",color:"#fff",fontSize:"11px",fontWeight:"700",cursor:"pointer"}}>📋 Summary</button>
+          <div style={{width:"1px",height:"20px",background:"rgba(255,255,255,0.25)"}} />
+          <button onClick={()=>{ const bk={allData,allWork,allReq,savedAt:new Date().toISOString()}; navigator.clipboard.writeText(JSON.stringify(bk)).then(()=>alert("✅ 백업 완료!")).catch(()=>alert("클립보드 복사 실패")); }} style={{padding:"4px 8px",background:"rgba(255,255,255,0.08)",border:"1px solid rgba(255,255,255,0.22)",borderRadius:"10px",color:"#fff",fontSize:"13px",cursor:"pointer"}}>BK</button>
+          <button onClick={()=>{ setRestoreText(""); setRestoreModal(true); }} style={{padding:"4px 8px",background:"rgba(255,255,255,0.08)",border:"1px solid rgba(255,255,255,0.22)",borderRadius:"10px",color:"#fff",fontSize:"13px",cursor:"pointer"}}>RS</button>
         </div>
       </div>
 
