@@ -1583,7 +1583,7 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
         <div style={{display:"flex",justifyContent:"center"}}>
           <div style={{background:"linear-gradient(135deg,#3b1f0a,#6b4226)",color:"#fff",padding:"8px 34px",borderRadius:"10px",textAlign:"center",boxShadow:"0 2px 8px rgba(59,31,10,0.25)"}}>
             <div style={{fontSize:"9px",letterSpacing:"2px",color:"#f5d5b5"}}>HDC 현대산업개발 CSO</div>
-            <div style={{fontSize:"15px",fontWeight:"800"}}>품질관리팀</div>
+            <div style={{fontSize:"15px",fontWeight:"800"}}>품질팀</div>
             <div style={{display:"flex",justifyContent:"center",gap:"6px",marginTop:"5px"}}>
               <span style={{fontSize:"10px",fontWeight:"800",background:"rgba(255,255,255,0.18)",padding:"1px 9px",borderRadius:"8px"}}>TO {partKeys.reduce((a,k)=>a+ORG27[k].to,0)}</span>
               <span style={{fontSize:"10px",fontWeight:"800",background:"rgba(255,255,255,0.18)",padding:"1px 9px",borderRadius:"8px"}}>PO {partKeys.reduce((a,k)=>a+ORG27[k].roster.filter(r=>!r.vacant).length,0)}</span>
@@ -1637,16 +1637,20 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
                           onMouseLeave={e=>{ e.currentTarget.style.background="#fff"; e.currentTarget.style.borderColor="#e8d5c0"; e.currentTarget.style.transform="none"; }}
                           style={{display:"flex",alignItems:"center",gap:"9px",padding:"8px",border:"1px solid #e8d5c0",borderRadius:"8px",background:"#fff",cursor:"pointer",minHeight:"72px",boxSizing:"border-box",transition:"all 0.12s"}}>
                           <img src={PHOTOS[r.name]} alt={r.name} style={{width:"46px",height:"58px",objectFit:"cover",borderRadius:"4px",border:"1px solid #d4b896",flexShrink:0}} />
-                          <div style={{minWidth:0,flex:1}}>
-                            <div style={{display:"flex",alignItems:"center",gap:"5px",flexWrap:"wrap"}}>
-                              <span style={{fontSize:"13px",fontWeight:"800",color:"#3b1f0a"}}>{r.name}</span>
+                          <div style={{minWidth:0,flex:1,display:"flex",alignItems:"center",flexWrap:"wrap",columnGap:"14px",rowGap:"4px"}}>
+                            <div style={{display:"flex",alignItems:"center",gap:"5px",flexShrink:0}}>
+                              <span style={{fontSize:"18px",fontWeight:"800",color:"#3b1f0a",whiteSpace:"nowrap"}}>{r.name}</span>
                               {r.role&&<span style={{fontSize:"9px",fontWeight:"700",color:pd.color,background:pd.color+"18",border:`1px solid ${pd.color}50`,padding:"0 6px",borderRadius:"8px"}}>{r.role}</span>}
                               {r.note&&<span style={{fontSize:"9px",fontWeight:"700",color:"#78716c",background:"#e7e5e4",padding:"0 6px",borderRadius:"8px"}}>{r.note}</span>}
                             </div>
-                            <div style={{display:"flex",alignItems:"baseline",flexWrap:"wrap",columnGap:"12px",rowGap:"0",marginTop:"4px",whiteSpace:"nowrap"}}>
+                            <div style={{flex:1,minWidth:"150px",display:"flex",alignItems:"baseline",justifyContent:"space-between",flexWrap:"wrap",columnGap:"12px",whiteSpace:"nowrap"}}>
                               <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px"}}>
                                 <span style={{fontSize:"10px",color:"#7a5c40"}}>목표달성</span>
                                 <b style={{fontSize:"20px",fontWeight:"800",color:rc(rate),lineHeight:1.1}}>{rate}%</b>
+                              </span>
+                              <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px"}}>
+                                <span style={{fontSize:"10px",color:"#7a5c40"}}>업무</span>
+                                <b style={{fontSize:"20px",fontWeight:"800",color:"#166534",lineHeight:1.1}}>{tasks.length}</b>
                               </span>
                               <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px"}}>
                                 <span style={{fontSize:"10px",color:"#7a5c40"}}>업데이트</span>
