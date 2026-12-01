@@ -35,7 +35,7 @@ const REQUEST_DATA = {"신성근":"- 현장 점검후 부적합사항 조치관�
 const WORK_DATA = {"신성근":[],"김효진":[],"박정호":[],"박찬우":[],"배춘호":[],"이정호":[],"한진헌":[],"류지수":[],"이희윤":[],"장효린":[],"박형건":[],"임병근":[],"조성우":[],"정경주":[],"김성진":[],"이규현":[],"박성준":[]};
 
 const MEMBERS = {
-  QC:{ label:"QC 파트", color:"#4f46e5", members:[
+  QC:{ label:"QC 파트", color:"#4f5ba6", members:[
     { name:"김효진", 전략:50, 업무:50, 개인:0, goals:[
       { cat:"전략", 과제:"예측기반의 타겟점검 운영", 배점:25, 내용:"파트 내 타겟점검 데이터 모니터링 및 운영 지원" },
       { cat:"전략", 과제:"건설 DX 운영 및 전파", 배점:25, 내용:"건설 DX 프로세스 실무 적용 및 피드백 취합" },
@@ -128,7 +128,7 @@ const MEMBERS = {
   ]},
 };
 
-const CAT_COLOR = { 전략:"#4f46e5", 업무:"#3730a3", 개인:"#6366f1" };
+const CAT_COLOR = { 전략:"#4f5ba6", 업무:"#3b4482", 개인:"#6b76b8" };
 const CAT_BG    = { 전략:"#eef0ff", 업무:"#dfe3f7", 개인:"#e6e9fb" };
 const rateColor = r => r>=80?"#4a7c59":r>=50?"#b8860b":r>0?"#c0703a":"#9aa3d0";
 const calcRate  = goals => {
@@ -160,7 +160,7 @@ const buildAllData = (defs, saved) => {
   return out;
 };
 const 상태목록 = ["진행중","완료","검토중","보류","취소"];
-const 상태색   = {진행중:"#b8860b",완료:"#4a7c59",검토중:"#4f46e5",보류:"#7c86b8",취소:"#c0703a"};
+const 상태색   = {진행중:"#b8860b",완료:"#4a7c59",검토중:"#4f5ba6",보류:"#7c86b8",취소:"#c0703a"};
 const 상태배경 = {진행중:"#fef8e7",완료:"#e8f5ed",검토중:"#eef0ff",보류:"#f1f3fb",취소:"#fdf0eb"};
 const EMPTY_FORM = {업무:"",요청부서:"",접수일:"",목표일:"",완료일:"",상태:"진행중",리뷰:""};
 
@@ -181,9 +181,9 @@ const RESULT_GROUPS = {
 
 // ── 팀원 목표 팝업 (이름 클릭 시, 해당 그룹 목표만) ───────────
 function MemberGoalPopup({ memberName, cat, groupLabel, groupMatch, allData, onClose }) {
-  const color = cat==="전략"?"#4f46e5":cat==="업무"?"#4a7c59":"#6366f1";
-  const bgColor = cat==="전략"?"#eff6ff":cat==="업무"?"#f0faf4":"#f6f7fb";
-  const borderColor = cat==="전략"?"#bfdbfe":cat==="업무"?"#bbf7d0":"#dfe3f7";
+  const color = cat==="전략"?"#4f5ba6":cat==="업무"?"#4a7c59":"#6b76b8";
+  const bgColor = cat==="전략"?"#f1f5fb":cat==="업무"?"#f0faf4":"#f6f7fb";
+  const borderColor = cat==="전략"?"#cbd5ea":cat==="업무"?"#c9e0d3":"#dfe3f7";
 
   // 해당 팀원의 해당 그룹 목표들 수집
   let memberInfo = null;
@@ -272,7 +272,7 @@ function GoalDefModal({ initialCat, defs, saveDefs, allData, onClose }) {
   const [cat, setCat]   = useState(initialCat==="업무"?"업무":"전략");
   const [form, setForm] = useState(null);
   const [err, setErr]   = useState("");
-  const colorOf = c => c==="전략"?"#4f46e5":"#166534";
+  const colorOf = c => c==="전략"?"#4f5ba6":"#2f6b4f";
   const color = colorOf(cat);
   const list = defs.filter(d=>d.cat===cat);
   const inp = {width:"100%",padding:"6px 8px",border:"1px solid #cbd5e1",borderRadius:"5px",fontSize:"12px",color:"#1e293b",background:"#fff",boxSizing:"border-box",fontFamily:"inherit",outline:"none"};
@@ -362,7 +362,7 @@ function GoalDefModal({ initialCat, defs, saveDefs, allData, onClose }) {
           <div style={{fontSize:"10px",fontWeight:"700",color:"#4b5580",marginBottom:"4px"}}>팀원별 배점 합계 (전략+업무, 기준 100점)</div>
           <div style={{display:"flex",flexWrap:"wrap",gap:"4px"}}>
             {allMembers.map(m=>{ const t=totals[m.name]||0; const ok=t===100; return (
-              <span key={m.name} style={{fontSize:"10px",padding:"1px 8px",borderRadius:"10px",border:`1px solid ${ok?"#86efac":t===0?"#e2e8f0":"#fdba74"}`,background:ok?"#f0fdf4":t===0?"#f8fafc":"#fff7ed",color:ok?"#166534":t===0?"#94a3b8":"#c2410c",fontWeight:"600"}}>{m.name} {t}{ok?" ✓":""}</span>); })}
+              <span key={m.name} style={{fontSize:"10px",padding:"1px 8px",borderRadius:"10px",border:`1px solid ${ok?"#86efac":t===0?"#e2e8f0":"#fdba74"}`,background:ok?"#f1f7f3":t===0?"#f8fafc":"#fff7ed",color:ok?"#2f6b4f":t===0?"#94a3b8":"#c2410c",fontWeight:"600"}}>{m.name} {t}{ok?" ✓":""}</span>); })}
           </div>
         </div>
       </div>
@@ -372,8 +372,8 @@ function GoalDefModal({ initialCat, defs, saveDefs, allData, onClose }) {
 
 // ── ResultModal (그룹 리스트 스타일) ──────────────────────────
 function ResultModal({ cat, allData, onClose, initialGroup=0, groups=[], onManage }) {
-  const color  = cat==="전략"?"#4f46e5":cat==="업무"?"#166534":"#4f46e5";
-  const bgTop  = cat==="전략"?"#1e40af":cat==="업무"?"#14532d":"#312e81";
+  const color  = cat==="전략"?"#4f5ba6":cat==="업무"?"#2f6b4f":"#4f5ba6";
+  const bgTop  = cat==="전략"?"#1e40af":cat==="업무"?"#14532d":"#2f3764";
 
   const [activeGroup, setActiveGroup] = useState(Math.max(0,Math.min(initialGroup, groups.length-1)));
   const [viewMode, setViewMode]       = useState("결과물");
@@ -554,7 +554,7 @@ function ResultModal({ cat, allData, onClose, initialGroup=0, groups=[], onManag
           <div style={{display:"flex",gap:"5px",flexShrink:0}}>
             {selected.size>0&&[...selected].some(id=>soloCards.find(c=>c.id===id))&&(
               <button onClick={e=>{e.stopPropagation();addToMerged(mIdx);}}
-                style={{padding:"2px 9px",background:"#eff6ff",border:`1px solid ${color}`,borderRadius:"6px",fontSize:"9px",color:color,cursor:"pointer",fontWeight:"600"}}>+ 선택 추가</button>
+                style={{padding:"2px 9px",background:"#f1f5fb",border:`1px solid ${color}`,borderRadius:"6px",fontSize:"9px",color:color,cursor:"pointer",fontWeight:"600"}}>+ 선택 추가</button>
             )}
             <button onClick={e=>{e.stopPropagation();unmerge(mIdx);}}
               style={{padding:"2px 9px",background:"#fee2e2",border:"none",borderRadius:"6px",fontSize:"9px",color:"#dc2626",cursor:"pointer",fontWeight:"600"}}>그룹 해제</button>
@@ -583,7 +583,7 @@ function ResultModal({ cat, allData, onClose, initialGroup=0, groups=[], onManag
     const isSel = selected.has(card.id);
     const [showAdd, setShowAdd] = useState(false);
     return (
-      <div style={{background:isSel?"#eff6ff":"#fff",border:`1.5px solid ${isSel?color:"#e2e8f0"}`,borderLeft:`4px solid ${isSel?color:card.partColor}`,borderRadius:"8px",padding:"9px 12px",marginBottom:"6px",transition:"all 0.12s"}}>
+      <div style={{background:isSel?"#f1f5fb":"#fff",border:`1.5px solid ${isSel?color:"#e2e8f0"}`,borderLeft:`4px solid ${isSel?color:card.partColor}`,borderRadius:"8px",padding:"9px 12px",marginBottom:"6px",transition:"all 0.12s"}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"4px"}}>
           <div onClick={e=>{e.stopPropagation();toggleSelect(card.id);}} style={{display:"flex",alignItems:"center",gap:"5px",cursor:"pointer",flex:1}}>
             <MemberTag name={card.name} part={card.part} partColor={card.partColor} />
@@ -759,14 +759,14 @@ function ResultEditor({ gi, 결과, update }) {
   const updItem= (ii,val)=>{ const arr=[...items]; arr[ii]=val; setItems(arr); }; // 타이핑 중엔 로컬 state만 변경 (부모 리렌더 방지)
   return (
     <div style={{marginTop:"5px"}}>
-      <div style={{marginBottom:"3px"}}><span style={{background:"#166534",color:"#fff",padding:"1px 6px",borderRadius:"4px",fontSize:"8px",fontWeight:"700"}}>결과물(승인본)</span></div>
+      <div style={{marginBottom:"3px"}}><span style={{background:"#2f6b4f",color:"#fff",padding:"1px 6px",borderRadius:"4px",fontSize:"8px",fontWeight:"700"}}>결과물(승인본)</span></div>
       {items.map((item,ii)=>(
         <div key={ii} style={{display:"flex",gap:"4px",marginBottom:"4px",alignItems:"center"}}>
-          <input value={item} onChange={e=>updItem(ii,e.target.value)} onBlur={()=>commit(items)} onKeyDown={e=>{ if(e.key==="Enter") commit(items); }} style={{flex:1,background:"#f0fdf4",border:"1px solid #86efac",borderLeft:"3px solid #166534",borderRadius:"3px",color:"#14532d",fontWeight:"500",padding:"4px 6px",fontSize:"10px",fontFamily:"inherit",outline:"none"}} />
+          <input value={item} onChange={e=>updItem(ii,e.target.value)} onBlur={()=>commit(items)} onKeyDown={e=>{ if(e.key==="Enter") commit(items); }} style={{flex:1,background:"#f1f7f3",border:"1px solid #86efac",borderLeft:"3px solid #2f6b4f",borderRadius:"3px",color:"#14532d",fontWeight:"500",padding:"4px 6px",fontSize:"10px",fontFamily:"inherit",outline:"none"}} />
           <button type="button" onPointerDown={e=>{ e.stopPropagation(); e.preventDefault(); const arr=[...items]; arr.splice(ii,1); commit(arr); }} style={{background:"none",border:"none",color:"#c0703a",cursor:"pointer",fontSize:"14px",padding:"0 4px"}}>✕</button>
         </div>
       ))}
-      <button type="button" onPointerDown={e=>{ e.stopPropagation(); e.preventDefault(); setItems([...items,""]); }} style={{fontSize:"9px",padding:"4px 10px",background:"#f0fdf4",border:"1px dashed #86efac",borderRadius:"4px",color:"#166534",cursor:"pointer",marginTop:"2px",display:"block"}}>+ 결과물 추가</button>
+      <button type="button" onPointerDown={e=>{ e.stopPropagation(); e.preventDefault(); setItems([...items,""]); }} style={{fontSize:"9px",padding:"4px 10px",background:"#f1f7f3",border:"1px dashed #86efac",borderRadius:"4px",color:"#2f6b4f",cursor:"pointer",marginTop:"2px",display:"block"}}>+ 결과물 추가</button>
     </div>
   );
 }
@@ -782,7 +782,7 @@ function DetailModal({ task:t, taskIdx, partColor, onClose, onChangeStatus, onAd
           <div style={{flex:1,marginRight:"10px"}}>
             <div style={{fontSize:"14px",fontWeight:"700",color:"#1b1f4b",marginBottom:"7px",lineHeight:"1.5"}}>{t.업무}</div>
             <div style={{display:"flex",gap:"6px",flexWrap:"wrap"}}>
-              {t.요청부서&&<span style={{fontSize:"9px",background:"#dfe3f7",color:"#4f46e5",padding:"2px 7px",borderRadius:"8px"}}>{t.요청부서}</span>}
+              {t.요청부서&&<span style={{fontSize:"9px",background:"#dfe3f7",color:"#4f5ba6",padding:"2px 7px",borderRadius:"8px"}}>{t.요청부서}</span>}
               {t.접수일&&<span style={{fontSize:"9px",color:"#7c86b8"}}>접수 {t.접수일}</span>}
               {t.목표일&&<span style={{fontSize:"9px",color:"#7c86b8"}}>목표 {t.목표일}</span>}
               {t.완료일&&<span style={{fontSize:"9px",color:"#4a7c59"}}>완료 {t.완료일}</span>}
@@ -798,10 +798,10 @@ function DetailModal({ task:t, taskIdx, partColor, onClose, onChangeStatus, onAd
           ))}
         </div>
         <div style={{flex:1,overflowY:"auto",padding:"16px 20px"}}>
-          <div style={{fontSize:"10px",color:"#4f46e5",fontWeight:"700",marginBottom:"12px"}}>진행 이력 {(t.이력||[]).length>0?`(${(t.이력||[]).length}건)`:""}</div>
+          <div style={{fontSize:"10px",color:"#4f5ba6",fontWeight:"700",marginBottom:"12px"}}>진행 이력 {(t.이력||[]).length>0?`(${(t.이력||[]).length}건)`:""}</div>
           {(!t.이력||t.이력.length===0)&&<div style={{fontSize:"11px",color:"#aab2e6",textAlign:"center",padding:"24px 0"}}>아직 이력이 없습니다.</div>}
           {(t.이력||[]).map((log,li)=>{
-            const dotColor=log.변경후상태==="완료"?"#4a7c59":log.변경후상태==="진행중"?"#b8860b":상태색[log.변경후상태]||"#4f46e5";
+            const dotColor=log.변경후상태==="완료"?"#4a7c59":log.변경후상태==="진행중"?"#b8860b":상태색[log.변경후상태]||"#4f5ba6";
             const isLast=li===(t.이력||[]).length-1;
             return (
               <div key={li} style={{display:"flex",gap:"12px",marginBottom:"10px"}}>
@@ -823,7 +823,7 @@ function DetailModal({ task:t, taskIdx, partColor, onClose, onChangeStatus, onAd
             );
           })}
           <div style={{marginTop:"14px",background:"#eef0ff",border:"1px solid #aab2e6",borderRadius:"7px",padding:"12px 14px"}}>
-            <div style={{fontSize:"10px",color:"#4f46e5",fontWeight:"700",marginBottom:"7px"}}>+ 이력 메모 추가</div>
+            <div style={{fontSize:"10px",color:"#4f5ba6",fontWeight:"700",marginBottom:"7px"}}>+ 이력 메모 추가</div>
             <textarea value={logMemo} onChange={e=>setLogMemo(e.target.value)} placeholder="진행 상황, 특이사항, 협의 내용 등" rows={3}
               style={{width:"100%",padding:"7px 9px",border:"1px solid #aab2e6",borderRadius:"5px",fontSize:"11px",color:"#1b1f4b",background:"#fff",resize:"vertical",boxSizing:"border-box",fontFamily:"inherit",outline:"none",lineHeight:"1.6"}} />
             <div style={{display:"flex",justifyContent:"flex-end",marginTop:"7px"}}>
@@ -849,7 +849,7 @@ function NoticeModal({ onClose }) {
   return (
     <div style={{position:"fixed",inset:0,background:"rgba(59,26,10,0.6)",zIndex:4000,display:"flex",alignItems:"center",justifyContent:"center"}}>
       <div style={{background:"#f6f7fb",borderRadius:"12px",width:"560px",maxWidth:"94vw",boxShadow:"0 10px 40px rgba(91,51,23,0.35)",display:"flex",flexDirection:"column"}}>
-        <div style={{padding:"14px 20px",background:"linear-gradient(90deg,#312e81,#4f46e5)",borderRadius:"12px 12px 0 0",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div style={{padding:"14px 20px",background:"linear-gradient(90deg,#2f3764,#4f5ba6)",borderRadius:"12px 12px 0 0",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
           <div><div style={{fontSize:"9px",color:"rgba(255,255,255,0.7)",letterSpacing:"1px",marginBottom:"1px"}}>2027 품질관리팀</div><div style={{fontSize:"15px",fontWeight:"700",color:"#fff"}}>📢 공지사항</div></div>
           <button onClick={onClose} style={{background:"none",border:"none",fontSize:"20px",color:"rgba(255,255,255,0.8)",cursor:"pointer"}}>✕</button>
         </div>
@@ -865,11 +865,11 @@ function NoticeModal({ onClose }) {
             style={{fontSize:"11px",color:"#7c86b8",background:"none",border:"1px solid #c3c9ef",borderRadius:"8px",padding:"5px 12px",cursor:"pointer"}}>오늘 다시 보지 않기</button>
           <div style={{display:"flex",gap:"8px"}}>
             {!editing
-              ? <button onClick={()=>{ setDraft(notice); setEditing(true); }} style={{padding:"6px 16px",background:"#e6e9fb",border:"none",borderRadius:"8px",fontSize:"12px",color:"#312e81",cursor:"pointer",fontWeight:"600"}}>수정</button>
-              : <><button onClick={()=>setEditing(false)} style={{padding:"6px 16px",background:"#dfe3f7",border:"none",borderRadius:"8px",fontSize:"12px",color:"#3730a3",cursor:"pointer",fontWeight:"600"}}>취소</button>
-                 <button onClick={save} style={{padding:"6px 18px",background:"linear-gradient(90deg,#312e81,#4f46e5)",border:"none",borderRadius:"8px",fontSize:"12px",color:"#fff",cursor:"pointer",fontWeight:"700"}}>저장</button></>
+              ? <button onClick={()=>{ setDraft(notice); setEditing(true); }} style={{padding:"6px 16px",background:"#e6e9fb",border:"none",borderRadius:"8px",fontSize:"12px",color:"#2f3764",cursor:"pointer",fontWeight:"600"}}>수정</button>
+              : <><button onClick={()=>setEditing(false)} style={{padding:"6px 16px",background:"#dfe3f7",border:"none",borderRadius:"8px",fontSize:"12px",color:"#3b4482",cursor:"pointer",fontWeight:"600"}}>취소</button>
+                 <button onClick={save} style={{padding:"6px 18px",background:"linear-gradient(90deg,#2f3764,#4f5ba6)",border:"none",borderRadius:"8px",fontSize:"12px",color:"#fff",cursor:"pointer",fontWeight:"700"}}>저장</button></>
             }
-            <button onClick={onClose} style={{padding:"6px 16px",background:"#312e81",border:"none",borderRadius:"8px",fontSize:"12px",color:"#fff",cursor:"pointer",fontWeight:"600"}}>닫기</button>
+            <button onClick={onClose} style={{padding:"6px 16px",background:"#2f3764",border:"none",borderRadius:"8px",fontSize:"12px",color:"#fff",cursor:"pointer",fontWeight:"600"}}>닫기</button>
           </div>
         </div>
       </div>
@@ -879,9 +879,9 @@ function NoticeModal({ onClose }) {
 
 // ── LABS 업무지시 관리 팝업 ────────────────────────────────────
 const LABS_PARTS = [
-  {key:"AS",   label:"AS",   color:"#6366f1"},
-  {key:"CS",   label:"CS",   color:"#4f46e5"},
-  {key:"소송", label:"소송", color:"#312e81"},
+  {key:"AS",   label:"AS",   color:"#5b6bb0"},
+  {key:"CS",   label:"CS",   color:"#4f8a8c"},
+  {key:"소송", label:"소송", color:"#6a5f9e"},
 ];
 const LABS_STATUS       = ["미착수","진행중","완료","보류"];
 const LABS_STATUS_COLOR = {미착수:"#64748b",진행중:"#b8860b",완료:"#4a7c59",보류:"#7c86b8"};
@@ -947,14 +947,14 @@ function LabsModal({ onClose }) {
     완료: items.filter(isDone).length,
     지연: items.filter(overdue).length,
   };
-  const COLS = "2fr 0.7fr 0.85fr 0.9fr 1.8fr 0.8fr";
+  const COLS = "0.85fr 2fr 0.7fr 0.9fr 1.8fr 0.8fr";
   const inp = {width:"100%",padding:"6px 8px",border:"1px solid #cbd5e1",borderRadius:"5px",fontSize:"12px",color:"#1e293b",background:"#fff",boxSizing:"border-box",fontFamily:"inherit",outline:"none"};
 
   return (
-    <div style={{position:"fixed",inset:0,background:"rgba(10,40,40,0.55)",zIndex:4000,display:"flex",alignItems:"center",justifyContent:"center"}}>
-      <div style={{background:"#f8fafa",borderRadius:"12px",width:"1080px",maxWidth:"96vw",height:"975px",maxHeight:"94vh",minWidth:"640px",minHeight:"360px",resize:"both",overflow:"hidden",display:"flex",flexDirection:"column",boxShadow:"0 10px 40px rgba(15,118,110,0.35)"}}>
+    <div style={{position:"fixed",inset:0,background:"rgba(20,25,50,0.5)",zIndex:4000,display:"flex",alignItems:"center",justifyContent:"center"}}>
+      <div style={{background:"#f6f7fb",borderRadius:"12px",width:"1080px",maxWidth:"96vw",height:"975px",maxHeight:"94vh",minWidth:"640px",minHeight:"360px",resize:"both",overflow:"hidden",display:"flex",flexDirection:"column",boxShadow:"0 10px 40px rgba(40,50,100,0.3)"}}>
         {/* 헤더 */}
-        <div style={{padding:"14px 20px",background:"linear-gradient(90deg,#0f4c4a,#14b8a6)",borderRadius:"12px 12px 0 0",display:"flex",justifyContent:"space-between",alignItems:"center",flexShrink:0}}>
+        <div style={{padding:"14px 20px",background:"linear-gradient(90deg,#3b4468,#6b76a8)",borderRadius:"12px 12px 0 0",display:"flex",justifyContent:"space-between",alignItems:"center",flexShrink:0}}>
           <div><div style={{fontSize:"9px",color:"rgba(255,255,255,0.75)",letterSpacing:"1px",marginBottom:"1px"}}>2027 품질관리팀</div><div style={{fontSize:"15px",fontWeight:"700",color:"#fff"}}>🧪 LABS 업무지시 관리</div></div>
           <button onClick={onClose} style={{background:"none",border:"none",fontSize:"20px",color:"rgba(255,255,255,0.85)",cursor:"pointer"}}>✕</button>
         </div>
@@ -995,8 +995,8 @@ function LabsModal({ onClose }) {
 
         {/* 등록/수정 폼 */}
         {form&&(
-          <div style={{padding:"12px 20px",background:"#f0fdfa",borderBottom:"2px solid #14b8a6",flexShrink:0}}>
-            <div style={{fontSize:"11px",fontWeight:"700",color:"#0f766e",marginBottom:"8px"}}>{form.id?"✏️ 업무지시 수정":`📝 ${pInfo.label} 업무지시 등록`}</div>
+          <div style={{padding:"12px 20px",background:"#f4f6fb",borderBottom:"2px solid #6b76a8",flexShrink:0}}>
+            <div style={{fontSize:"11px",fontWeight:"700",color:"#3b4468",marginBottom:"8px"}}>{form.id?"✏️ 업무지시 수정":`📝 ${pInfo.label} 업무지시 등록`}</div>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:"8px",marginBottom:"8px"}}>
               <div style={{gridColumn:"1/-1"}}>
                 <div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>업무지시 *</div>
@@ -1024,7 +1024,7 @@ function LabsModal({ onClose }) {
                   <div style={{marginBottom:"6px",background:"#fff",border:"1px solid #cbd5e1",borderRadius:"5px",maxHeight:"170px",overflowY:"auto"}}>
                     {(form.이력||[]).map((h,hi)=>({h,hi})).reverse().map(({h,hi})=>(
                       <div key={hi} style={{display:"flex",gap:"8px",alignItems:"flex-start",padding:"5px 8px",borderBottom:"1px solid #eef2f2",fontSize:"11px"}}>
-                        <span style={{flexShrink:0,fontWeight:"700",color:"#0f766e",background:"#ccfbf1",padding:"0 6px",borderRadius:"6px",fontSize:"10px",lineHeight:"18px"}}>{h.날짜||"-"}</span>
+                        <span style={{flexShrink:0,fontWeight:"700",color:"#3b4468",background:"#e3e7f5",padding:"0 6px",borderRadius:"6px",fontSize:"10px",lineHeight:"18px"}}>{h.날짜||"-"}</span>
                         <span style={{flex:1,color:"#334155",lineHeight:"1.5",whiteSpace:"pre-line"}}>{h.내용}</span>
                         <button type="button" onClick={()=>setForm(p=>({...p,이력:p.이력.filter((_,k)=>k!==hi)}))} style={{background:"none",border:"none",color:"#c0703a",cursor:"pointer",fontSize:"12px",padding:0}}>✕</button>
                       </div>
@@ -1037,14 +1037,14 @@ function LabsModal({ onClose }) {
             <div style={{display:"flex",justifyContent:"flex-end",gap:"6px"}}>
               {form.id&&<button onClick={()=>{ remove(form.id); setForm(null); }} style={{marginRight:"auto",padding:"5px 14px",background:"#fff5f5",border:"1px solid #fecaca",borderRadius:"8px",fontSize:"11px",color:"#ef4444",cursor:"pointer",fontWeight:"700"}}>🗑 삭제</button>}
               <button onClick={()=>setForm(null)} style={{padding:"5px 14px",background:"#e2e8f0",border:"none",borderRadius:"8px",fontSize:"11px",color:"#475569",cursor:"pointer",fontWeight:"600"}}>취소</button>
-              <button onClick={saveForm} style={{padding:"5px 18px",background:form.업무지시.trim()?"#0f766e":"#94a3b8",border:"none",borderRadius:"8px",fontSize:"11px",color:"#fff",cursor:form.업무지시.trim()?"pointer":"default",fontWeight:"700"}}>{form.id?"수정 저장":"등록"}</button>
+              <button onClick={saveForm} style={{padding:"5px 18px",background:form.업무지시.trim()?"#3b4468":"#94a3b8",border:"none",borderRadius:"8px",fontSize:"11px",color:"#fff",cursor:form.업무지시.trim()?"pointer":"default",fontWeight:"700"}}>{form.id?"수정 저장":"등록"}</button>
             </div>
           </div>
         )}
 
         {/* 목록 헤더 */}
-        <div style={{display:"grid",gridTemplateColumns:COLS,gap:"10px",padding:"7px 20px",background:"#0f4c4a",flexShrink:0}}>
-          {["업무지시","담당","업무지시일","완료목표일","진행사항","상태"].map((h,i)=><div key={i} style={{fontSize:"10px",fontWeight:"700",color:"rgba(255,255,255,0.9)"}}>{h}</div>)}
+        <div style={{display:"grid",gridTemplateColumns:COLS,gap:"10px",padding:"7px 20px",background:"#3b4468",flexShrink:0}}>
+          {["업무지시일","업무지시","담당","완료목표일","진행사항","상태"].map((h,i)=><div key={i} style={{fontSize:"10px",fontWeight:"700",color:"rgba(255,255,255,0.9)"}}>{h}</div>)}
         </div>
 
         {/* 목록 */}
@@ -1056,10 +1056,10 @@ function LabsModal({ onClose }) {
             const d = it.목표일 ? labsDiff(it.목표일,today) : null;
             const sc=LABS_STATUS_COLOR[it.상태]||"#64748b";
             return (
-              <div key={it.id} style={{display:"grid",gridTemplateColumns:COLS,gap:"10px",padding:"10px 20px",borderBottom:"1px solid #e5eded",borderLeft:`4px solid ${late?"#dc2626":sc}`,background:late?"#fff5f5":isDone(it)?"#f7faf8":"#fff",alignItems:"start",opacity:isDone(it)?0.75:1}}>
+              <div key={it.id} style={{display:"grid",gridTemplateColumns:COLS,gap:"10px",padding:"10px 20px",borderBottom:"1px solid #e5e8f0",borderLeft:`4px solid ${late?"#dc2626":sc}`,background:late?"#fff5f5":isDone(it)?"#f4f7f5":"#fff",alignItems:"start",opacity:isDone(it)?0.75:1}}>
+                <div style={{fontSize:"11px",color:"#334155",fontWeight:"600"}}>{it.지시일||"-"}</div>
                 <div onClick={()=>setForm({...it,이력:labsLog(it),새진행:""})} title="클릭하여 수정" style={{fontSize:"12px",fontWeight:"600",color:"#1e293b",lineHeight:"1.5",whiteSpace:"pre-line",textDecoration:isDone(it)?"line-through":"none",cursor:"pointer"}}>{it.업무지시}</div>
                 <div style={{fontSize:"11px",color:"#334155",fontWeight:"600"}}>{it.담당||"-"}</div>
-                <div style={{fontSize:"11px",color:"#475569"}}>{it.지시일||"-"}</div>
                 <div>
                   <div style={{fontSize:"11px",color:late?"#dc2626":"#334155",fontWeight:late?"700":"500"}}>{it.목표일||"-"}</div>
                   {d!==null&&!isDone(it)&&<span style={{display:"inline-block",marginTop:"2px",fontSize:"9px",fontWeight:"800",color:late?"#fff":d<=3?"#b45309":"#64748b",background:late?"#dc2626":d<=3?"#fef3c7":"#f1f5f9",padding:"1px 6px",borderRadius:"6px"}}>{d<0?`지연 ${-d}일`:d===0?"D-Day":`D-${d}`}</span>}
@@ -1069,7 +1069,7 @@ function LabsModal({ onClose }) {
                   {labsLog(it).length===0&&<span style={{color:"#cbd5e1"}}>-</span>}
                   {labsLog(it).slice(-3).reverse().map((h,k)=>(
                     <div key={k} style={{display:"flex",gap:"5px",marginBottom:"2px",color:k===0?"#334155":"#64748b"}}>
-                      <span style={{flexShrink:0,fontWeight:"700",color:"#0f766e",fontSize:"10px"}}>{(h.날짜||"").slice(5)||"-"}</span>
+                      <span style={{flexShrink:0,fontWeight:"700",color:"#3b4468",fontSize:"10px"}}>{(h.날짜||"").slice(5)||"-"}</span>
                       <span style={{whiteSpace:"pre-line"}}>{h.내용}</span>
                     </div>
                   ))}
@@ -1188,15 +1188,15 @@ function ReqSection({ name, reqData, setReqData, partColor }) {
   const text = reqData[name]||"";
   if(!text.trim()&&!editing) return (
     <div style={{marginBottom:"8px"}}>
-      <button onClick={()=>{ setDraft(text); setEditing(true); }} style={{fontSize:"9px",color:"#6366f1",background:"none",border:"1px dashed #818cf8",borderRadius:"4px",padding:"3px 10px",cursor:"pointer"}}>+ 팀장 요청사항 추가</button>
+      <button onClick={()=>{ setDraft(text); setEditing(true); }} style={{fontSize:"9px",color:"#6b76b8",background:"none",border:"1px dashed #a3acd9",borderRadius:"4px",padding:"3px 10px",cursor:"pointer"}}>+ 팀장 요청사항 추가</button>
     </div>
   );
   return (
-    <div style={{background:"#fff3e0",border:"1px solid #818cf8",borderLeft:"3px solid #6366f1",borderRadius:"5px",padding:"8px 12px",marginBottom:"8px"}}>
+    <div style={{background:"#fff3e0",border:"1px solid #a3acd9",borderLeft:"3px solid #6b76b8",borderRadius:"5px",padding:"8px 12px",marginBottom:"8px"}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"5px"}}>
         <div style={{fontSize:"9px",color:"#b8650a",fontWeight:"700"}}>📋 팀장 요청사항</div>
         {!editing
-          ? <button onClick={()=>{ setDraft(text); setEditing(true); }} style={{fontSize:"9px",color:"#6366f1",background:"#ffe0b2",border:"none",borderRadius:"6px",padding:"2px 8px",cursor:"pointer",fontWeight:"600"}}>수정</button>
+          ? <button onClick={()=>{ setDraft(text); setEditing(true); }} style={{fontSize:"9px",color:"#6b76b8",background:"#ffe0b2",border:"none",borderRadius:"6px",padding:"2px 8px",cursor:"pointer",fontWeight:"600"}}>수정</button>
           : <div style={{display:"flex",gap:"4px"}}>
               <button onClick={()=>setEditing(false)} style={{fontSize:"9px",color:"#5b6491",background:"#dfe3f7",border:"none",borderRadius:"6px",padding:"2px 8px",cursor:"pointer"}}>취소</button>
               <button onClick={()=>{ const next={...reqData,[name]:draft}; setReqData(next); dbSet('req','all',{[name]:draft}); setEditing(false); }}
@@ -1205,8 +1205,8 @@ function ReqSection({ name, reqData, setReqData, partColor }) {
         }
       </div>
       {!editing
-        ? <div style={{fontSize:"10px",color:"#5a3a0a",lineHeight:"1.8"}}>{text.trim().split("\n").filter(l=>l.trim()).map((line,i)=>(<div key={i} style={{display:"flex",gap:"5px",marginBottom:"2px"}}><span style={{color:"#6366f1",fontWeight:"700",flexShrink:0,minWidth:"14px"}}>{i+1}.</span><span>{line.trim()}</span></div>))}</div>
-        : <textarea value={draft} onChange={e=>setDraft(e.target.value)} rows={5} style={{width:"100%",padding:"6px 8px",border:"1px solid #818cf8",borderRadius:"4px",fontSize:"10px",color:"#1b1f4b",background:"#fafbff",resize:"vertical",boxSizing:"border-box",fontFamily:"inherit",outline:"none",lineHeight:"1.7"}} />
+        ? <div style={{fontSize:"10px",color:"#5a3a0a",lineHeight:"1.8"}}>{text.trim().split("\n").filter(l=>l.trim()).map((line,i)=>(<div key={i} style={{display:"flex",gap:"5px",marginBottom:"2px"}}><span style={{color:"#6b76b8",fontWeight:"700",flexShrink:0,minWidth:"14px"}}>{i+1}.</span><span>{line.trim()}</span></div>))}</div>
+        : <textarea value={draft} onChange={e=>setDraft(e.target.value)} rows={5} style={{width:"100%",padding:"6px 8px",border:"1px solid #a3acd9",borderRadius:"4px",fontSize:"10px",color:"#1b1f4b",background:"#fafbff",resize:"vertical",boxSizing:"border-box",fontFamily:"inherit",outline:"none",lineHeight:"1.7"}} />
       }
     </div>
   );
@@ -1242,9 +1242,9 @@ function WorkPanel({ name, partColor, workData, setWorkData, reqData, setReqData
   const counts=상태목록.reduce((acc,s)=>{ acc[s]=tasks.filter(t=>effState(t)===s).length; return acc; },{});
 
   return (
-    <div style={{width:"50%",display:"flex",flexDirection:"column",background:"#f8fafc",borderLeft:"2px solid #1e3a5f"}}>
+    <div style={{width:"50%",display:"flex",flexDirection:"column",background:"#f8fafc",borderLeft:"2px solid #2f3764"}}>
       {/* 헤더 - 남색 계열, 요청사항/검색/필터 포함 */}
-      <div style={{padding:"12px 20px",borderBottom:"2px solid #1e3a5f",background:"linear-gradient(135deg,#1e3a5f,#4f46e5)",flexShrink:0}}>
+      <div style={{padding:"12px 20px",borderBottom:"2px solid #2f3764",background:"linear-gradient(135deg,#2f3764,#4f5ba6)",flexShrink:0}}>
         <div style={{fontSize:"9px",color:"rgba(255,255,255,0.7)",letterSpacing:"1.5px",textTransform:"uppercase",marginBottom:"2px"}}>2027 개인별 업무현황</div>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"8px"}}>
           <div style={{fontSize:"14px",fontWeight:"700",color:"#fff",display:"flex",alignItems:"center",gap:"6px"}}>
@@ -1252,20 +1252,20 @@ function WorkPanel({ name, partColor, workData, setWorkData, reqData, setReqData
           </div>
           <button onClick={()=>{ setForm({...EMPTY_FORM,접수일:today}); setEditIdx(null); setShowForm(v=>!v); }} style={{padding:"4px 12px",background:showForm?"rgba(255,255,255,0.2)":"rgba(255,255,255,0.15)",color:"#fff",border:"1px solid rgba(255,255,255,0.35)",borderRadius:"8px",fontSize:"11px",fontWeight:"700",cursor:"pointer"}}>{showForm?"✕ 닫기":"+ 신규 업무"}</button>
         </div>
-        <ReqSection name={name} reqData={reqData} setReqData={setReqData} partColor="#4f46e5" />
+        <ReqSection name={name} reqData={reqData} setReqData={setReqData} partColor="#4f5ba6" />
         <div style={{position:"relative",marginBottom:"6px"}}>
           <input value={searchQuery} onChange={e=>setSearch(e.target.value)} placeholder="업무명, 요청부서, 리뷰 검색..." style={{width:"100%",padding:"5px 28px 5px 8px",border:"1px solid rgba(255,255,255,0.25)",borderRadius:"6px",fontSize:"11px",color:"#e2e8f0",background:"rgba(255,255,255,0.12)",boxSizing:"border-box",outline:"none"}} />
           {searchQuery&&<button onClick={()=>setSearch("")} style={{position:"absolute",right:"6px",top:"50%",transform:"translateY(-50%)",background:"none",border:"none",cursor:"pointer",color:"#94a3b8",fontSize:"13px"}}>✕</button>}
         </div>
         <div style={{display:"flex",gap:"4px",flexWrap:"wrap"}}>
           {["전체",...상태목록].map(s=>{ const cnt=s==="전체"?tasks.length:(counts[s]||0); const isA=filterState===s;
-            return <button key={s} onClick={()=>setFilter(s)} style={{padding:"2px 8px",border:"none",borderRadius:"8px",cursor:"pointer",fontSize:"9px",fontWeight:isA?"700":"400",background:isA?(s==="전체"?"rgba(255,255,255,0.9)":(상태배경[s]||"rgba(255,255,255,0.8)")):"rgba(255,255,255,0.12)",color:isA?(s==="전체"?"#1e3a5f":(상태색[s]||"#1e3a5f")):"rgba(255,255,255,0.7)"}}>{s} ({cnt})</button>; })}
+            return <button key={s} onClick={()=>setFilter(s)} style={{padding:"2px 8px",border:"none",borderRadius:"8px",cursor:"pointer",fontSize:"9px",fontWeight:isA?"700":"400",background:isA?(s==="전체"?"rgba(255,255,255,0.9)":(상태배경[s]||"rgba(255,255,255,0.8)")):"rgba(255,255,255,0.12)",color:isA?(s==="전체"?"#2f3764":(상태색[s]||"#2f3764")):"rgba(255,255,255,0.7)"}}>{s} ({cnt})</button>; })}
         </div>
       </div>
 
       {showForm&&(
-        <div style={{padding:"14px 18px",borderBottom:"2px solid #3b82f6",background:"#f0f9ff",flexShrink:0}}>
-          <div style={{fontSize:"10px",color:"#1d4ed8",fontWeight:"700",marginBottom:"8px"}}>{editIdx!==null?"✏️ 업무 수정":"📝 신규 업무 등록"}</div>
+        <div style={{padding:"14px 18px",borderBottom:"2px solid #5b7db5",background:"#f0f9ff",flexShrink:0}}>
+          <div style={{fontSize:"10px",color:"#3f5c94",fontWeight:"700",marginBottom:"8px"}}>{editIdx!==null?"✏️ 업무 수정":"📝 신규 업무 등록"}</div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"6px",marginBottom:"6px"}}>
             <div style={{gridColumn:"1/-1"}}><div style={{fontSize:"9px",color:"#64748b",marginBottom:"2px"}}>업무내용 *</div><input value={form.업무} onChange={e=>setForm(p=>({...p,업무:e.target.value}))} placeholder="업무 내용을 입력하세요" style={{width:"100%",padding:"5px 8px",border:"1px solid #93c5fd",borderRadius:"4px",fontSize:"12px",color:"#1e293b",background:"#fff",boxSizing:"border-box",outline:"none"}} /></div>
             <div><div style={{fontSize:"9px",color:"#64748b",marginBottom:"2px"}}>요청부서</div><input value={form.요청부서} onChange={e=>setForm(p=>({...p,요청부서:e.target.value}))} placeholder="예) 품질팀" style={{width:"100%",padding:"5px 8px",border:"1px solid #cbd5e1",borderRadius:"4px",fontSize:"11px",color:"#1e293b",background:"#fff",boxSizing:"border-box",outline:"none"}} /></div>
@@ -1275,7 +1275,7 @@ function WorkPanel({ name, partColor, workData, setWorkData, reqData, setReqData
           </div>
           <div style={{display:"flex",gap:"6px",justifyContent:"flex-end"}}>
             <button onClick={()=>{ setShowForm(false); setForm(EMPTY_FORM); setEditIdx(null); }} style={{padding:"5px 14px",background:"#e2e8f0",border:"none",borderRadius:"8px",fontSize:"11px",color:"#475569",cursor:"pointer",fontWeight:"600"}}>취소</button>
-            <button onClick={saveTask} style={{padding:"5px 16px",background:"#3b82f6",border:"none",borderRadius:"8px",fontSize:"11px",color:"#fff",cursor:"pointer",fontWeight:"700"}}>{editIdx!==null?"수정 저장":"등록"}</button>
+            <button onClick={saveTask} style={{padding:"5px 16px",background:"#5b7db5",border:"none",borderRadius:"8px",fontSize:"11px",color:"#fff",cursor:"pointer",fontWeight:"700"}}>{editIdx!==null?"수정 저장":"등록"}</button>
           </div>
         </div>
       )}
@@ -1291,13 +1291,13 @@ function WorkPanel({ name, partColor, workData, setWorkData, reqData, setReqData
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:"4px"}}>
                 <div style={{fontSize:"12px",fontWeight:"600",color:"#1e293b",flex:1,lineHeight:"1.4",marginRight:"6px"}}><span style={{color:"#94a3b8",fontWeight:"700",marginRight:"5px",fontSize:"11px"}}>#{realIdx+1}</span>{t.업무}</div>
                 <div style={{display:"flex",gap:"4px",flexShrink:0}} onClick={e=>e.stopPropagation()}>
-                  {(t.이력||[]).length>0&&<span style={{padding:"2px 6px",background:"#eff6ff",borderRadius:"6px",fontSize:"10px",color:"#3b82f6",fontWeight:"700"}}>이력 {(t.이력||[]).length}</span>}
+                  {(t.이력||[]).length>0&&<span style={{padding:"2px 6px",background:"#f1f5fb",borderRadius:"6px",fontSize:"10px",color:"#5b7db5",fontWeight:"700"}}>이력 {(t.이력||[]).length}</span>}
                   <button onClick={e=>{ e.stopPropagation(); startEdit(realIdx); }} style={{padding:"2px 6px",background:"#f1f5f9",border:"none",borderRadius:"6px",fontSize:"10px",color:"#475569",cursor:"pointer",fontWeight:"600"}}>수정</button>
                   <button onClick={e=>{ e.stopPropagation(); deleteTask(realIdx); }} style={{padding:"2px 6px",background:"#fff5f5",border:"none",borderRadius:"6px",fontSize:"9px",color:"#ef4444",cursor:"pointer",fontWeight:"600"}}>삭제</button>
                 </div>
               </div>
               <div style={{display:"flex",gap:"5px",flexWrap:"wrap"}}>
-                {t.요청부서&&<span style={{fontSize:"9px",background:"#eff6ff",color:"#3b82f6",padding:"1px 6px",borderRadius:"6px"}}>{t.요청부서}</span>}
+                {t.요청부서&&<span style={{fontSize:"9px",background:"#f1f5fb",color:"#5b7db5",padding:"1px 6px",borderRadius:"6px"}}>{t.요청부서}</span>}
                 {t.접수일&&<span style={{fontSize:"9px",color:"#94a3b8"}}>접수 {t.접수일}</span>}
                 {t.목표일&&<span style={{fontSize:"9px",color:"#94a3b8"}}>목표 {t.목표일}</span>}
                 {t.완료일&&<span style={{fontSize:"9px",color:"#4a7c59"}}>완료 {t.완료일}</span>}
@@ -1309,7 +1309,7 @@ function WorkPanel({ name, partColor, workData, setWorkData, reqData, setReqData
           );
         })}
       </div>
-      {detailIdx!==null&&tasks[detailIdx]&&<DetailModal task={tasks[detailIdx]} taskIdx={detailIdx} partColor="#3b82f6" onClose={()=>setDetailIdx(null)} onChangeStatus={(idx,s)=>{ changeStatus(idx,s); setDetailIdx(null); }} onAddLog={(idx,memo)=>{ addLog(idx,memo); setDetailIdx(null); }} />}
+      {detailIdx!==null&&tasks[detailIdx]&&<DetailModal task={tasks[detailIdx]} taskIdx={detailIdx} partColor="#5b7db5" onClose={()=>setDetailIdx(null)} onChangeStatus={(idx,s)=>{ changeStatus(idx,s); setDetailIdx(null); }} onAddLog={(idx,memo)=>{ addLog(idx,memo); setDetailIdx(null); }} />}
     </div>
   );
 }
@@ -1337,7 +1337,7 @@ function Bar({ rate, color, height="5px" }) {
 }
 
 // ── Dashboard ──────────────────────────────────────────────────
-function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
+function Dashboard({ allData, allWork, onNavigate, defs=[], onManage, onOpenLabs }) {
   const partKeys = Object.keys(MEMBERS);
   const rc = r=>r>=80?"#4a7c59":r>=50?"#b8860b":"#c0703a";
   const leftRef = useRef(null);
@@ -1351,12 +1351,22 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
     const ro=new ResizeObserver(calc); if(leftRef.current) ro.observe(leftRef.current); setTimeout(calc,0); return ()=>ro.disconnect();
   },[allData]);
 
+  const [labsData, setLabsData] = useState(null);
+  useEffect(()=>{
+    let alive=true;
+    Promise.all(LABS_PARTS.map(p=>dbGet('labs',p.key))).then(res=>{
+      if(!alive) return;
+      const next={}; LABS_PARTS.forEach((p,i)=>{ next[p.key]=res[i]?.items||[]; });
+      setLabsData(next);
+    }).catch(()=>{ if(alive) setLabsData({AS:[],CS:[],소송:[]}); });
+    return ()=>{ alive=false; };
+  },[]);
   const STRATEGY_ITEMS = defsToGroups(defs,"전략");
   const WORK_ITEMS     = defsToGroups(defs,"업무");
   const emptyGoalBox = (cat) => (
     <div style={{textAlign:"center",padding:"18px 8px",fontSize:"11px",color:"#94a3b8"}}>
       등록된 {cat} 목표가 없습니다.
-      <div><button onClick={()=>onManage&&onManage(cat)} style={{marginTop:"8px",padding:"5px 16px",background:cat==="전략"?"#3b82f6":"#22c55e",border:"none",borderRadius:"8px",color:"#fff",fontSize:"11px",fontWeight:"700",cursor:"pointer"}}>+ {cat} 목표 등록</button></div>
+      <div><button onClick={()=>onManage&&onManage(cat)} style={{marginTop:"8px",padding:"5px 16px",background:cat==="전략"?"#5b7db5":"#5a9a7a",border:"none",borderRadius:"8px",color:"#fff",fontSize:"11px",fontWeight:"700",cursor:"pointer"}}>+ {cat} 목표 등록</button></div>
     </div>
   );
 
@@ -1372,9 +1382,9 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
     const members=getMemberRates(item,cat);
     const ts=members.reduce((s,m)=>s+m.totalScore,0); const td=members.reduce((s,m)=>s+m.totalDone,0);
     const rate=ts>0?Math.round((td/ts)*100):0;
-    const barColor = cat==="전략"?"#3b82f6":"#22c55e";
-    const textColor = cat==="전략"?"#1d4ed8":"#166534";
-    const bgColor   = cat==="전략"?"#eff6ff":"#f0fdf4";
+    const barColor = cat==="전략"?"#5b7db5":"#5a9a7a";
+    const textColor = cat==="전략"?"#3f5c94":"#2f6b4f";
+    const bgColor   = cat==="전략"?"#f1f5fb":"#f1f7f3";
     const rateC = r=>r>=80?"#4a7c59":r>=50?"#b8860b":"#c0703a";
     const done80 = members.filter(m=>m.rate>=80).length;
     const done50 = members.filter(m=>m.rate>=50&&m.rate<80).length;
@@ -1452,7 +1462,7 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
             <div style={{width:"1px",height:"16px",background:"#cbd5e1"}} />
           </div>
           {/* 우측: 업무현황 영역 - 남색 */}
-          <div style={{gridColumn:"7/11",display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",background:"linear-gradient(135deg,#1e3a5f,#4f46e5)",height:"100%",alignItems:"center",padding:"0 8px"}}>
+          <div style={{gridColumn:"7/11",display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",background:"linear-gradient(135deg,#2f3764,#4f5ba6)",height:"100%",alignItems:"center",padding:"0 8px"}}>
             {["완료","미완료","완료율","변경일"].map(l=><div key={l} style={{textAlign:"center",fontSize:"8px",color:"rgba(255,255,255,0.85)",fontWeight:"600"}}>{l}</div>)}
           </div>
         </div>
@@ -1481,15 +1491,15 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
             <div key={m.name} onClick={()=>onNavigate(pk,mi)} onMouseEnter={e=>e.currentTarget.style.background="#eef0ff"} onMouseLeave={e=>e.currentTarget.style.background=mi%2===0?"#fff":"#f9faff"}
               style={{display:"grid",gridTemplateColumns:COLS,padding:"0 8px",height:`${rowH}px`,borderTop:"1px solid #f0e8e0",background:mi%2===0?"#fff":"#f9faff",alignItems:"center",cursor:"pointer",opacity:m.exclude?0.6:1}}>
               <div style={{fontSize:"11px",fontWeight:"600",color:m.exclude?"#a09890":"#1b1f4b",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{m.name}{m.exclude&&<span style={{marginLeft:"4px",fontSize:"8px",fontWeight:"700",color:"#78716c",background:"#e7e5e4",border:"1px solid #d6d3d1",padding:"0 4px",borderRadius:"6px"}}>제외</span>}</div>
-              <div style={{textAlign:"center",fontSize:"11px",color:"#1d4ed8",fontWeight:"600"}}>{m.전략}%</div>
-              <div style={{textAlign:"center",fontSize:"11px",color:"#166534",fontWeight:"600"}}>{m.업무}%</div>
-              <div style={{textAlign:"center",fontSize:"11px",color:"#6366f1",fontWeight:"600"}}>{m.개인}%</div>
+              <div style={{textAlign:"center",fontSize:"11px",color:"#3f5c94",fontWeight:"600"}}>{m.전략}%</div>
+              <div style={{textAlign:"center",fontSize:"11px",color:"#2f6b4f",fontWeight:"600"}}>{m.업무}%</div>
+              <div style={{textAlign:"center",fontSize:"11px",color:"#6b76b8",fontWeight:"600"}}>{m.개인}%</div>
               <div style={{paddingLeft:"2px"}}><MiniBar rate={r} color={rc(r)} /></div>
               <div style={{borderLeft:"1px solid #dfe3f7",height:"18px"}} />
-              <div style={{textAlign:"center",fontSize:"11px",fontWeight:"700",color:"#4f46e5"}}>{done}</div>
+              <div style={{textAlign:"center",fontSize:"11px",fontWeight:"700",color:"#4f5ba6"}}>{done}</div>
               <div style={{textAlign:"center",fontSize:"11px",fontWeight:"700",color:undColor}}>{und}</div>
-              <div style={{paddingLeft:"2px"}}><MiniBar rate={wr} color="#4f46e5" /></div>
-              <div style={{textAlign:"center",fontSize:"11px",color:"#1e3a5f",fontWeight:"600"}}>{lastDate}</div>
+              <div style={{paddingLeft:"2px"}}><MiniBar rate={wr} color="#4f5ba6" /></div>
+              <div style={{textAlign:"center",fontSize:"11px",color:"#2f3764",fontWeight:"600"}}>{lastDate}</div>
             </div>
           );
         })}
@@ -1498,10 +1508,10 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
           {["-","-","-"].map((v,i)=><div key={i} style={{textAlign:"center",fontSize:"11px",color:"#bbb"}}>{v}</div>)}
           <div style={{paddingLeft:"2px"}}><MiniBar rate={avgRate} color={pd.color} /></div>
           <div style={{borderLeft:"1px solid #dfe3f7",height:"14px"}} />
-          <div style={{textAlign:"center",fontSize:"11px",fontWeight:"700",color:"#4f46e5"}}>{allD}</div>
-          <div style={{textAlign:"center",fontSize:"11px",fontWeight:"700",color:allU===0?"#4f46e5":allU<=5?"#b8860b":"#c0703a"}}>{allU}</div>
-          <div style={{paddingLeft:"2px"}}><MiniBar rate={allWR} color="#4f46e5" /></div>
-          <div style={{textAlign:"center",fontSize:"11px",color:"#1e3a5f"}}>-</div>
+          <div style={{textAlign:"center",fontSize:"11px",fontWeight:"700",color:"#4f5ba6"}}>{allD}</div>
+          <div style={{textAlign:"center",fontSize:"11px",fontWeight:"700",color:allU===0?"#4f5ba6":allU<=5?"#b8860b":"#c0703a"}}>{allU}</div>
+          <div style={{paddingLeft:"2px"}}><MiniBar rate={allWR} color="#4f5ba6" /></div>
+          <div style={{textAlign:"center",fontSize:"11px",color:"#2f3764"}}>-</div>
         </div>
       </div>
     );
@@ -1519,36 +1529,87 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
       {/* ── 섹션 1: 2026년 품질팀 목표 진행현황 ── */}
       <div style={{padding:"8px 16px 4px",flexShrink:0}}>
         <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"6px"}}>
-          <div style={{width:"3px",height:"14px",background:"#3b82f6",borderRadius:"2px"}} />
+          <div style={{width:"3px",height:"14px",background:"#5b7db5",borderRadius:"2px"}} />
           <span style={{fontSize:"11px",fontWeight:"700",color:"#1e293b",letterSpacing:"0.5px"}}>2027년 목표 진행현황</span>
-          <div style={{flex:1,height:"1px",background:"#bfdbfe"}} />
+          <div style={{flex:1,height:"1px",background:"#cbd5ea"}} />
         </div>
-        <div style={{display:"flex",gap:"8px"}}>
-          <div style={{flex:1,background:"#fff",border:"1px solid #bfdbfe",borderTop:"3px solid #3b82f6",borderRadius:"7px",padding:"8px 12px"}}>
-            <div style={{fontSize:"9px",fontWeight:"700",color:"#1d4ed8",marginBottom:"6px",display:"flex",alignItems:"center",gap:"5px"}}>
-              <span style={{width:"8px",height:"8px",borderRadius:"2px",background:"#3b82f6",display:"inline-block"}} />
+        <div style={{display:"flex",gap:"8px",alignItems:"flex-start"}}>
+         <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",gap:"8px"}}>
+          <div style={{background:"#fff",border:"1px solid #cbd5ea",borderTop:"3px solid #5b7db5",borderRadius:"7px",padding:"8px 12px"}}>
+            <div style={{fontSize:"9px",fontWeight:"700",color:"#3f5c94",marginBottom:"6px",display:"flex",alignItems:"center",gap:"5px"}}>
+              <span style={{width:"8px",height:"8px",borderRadius:"2px",background:"#5b7db5",display:"inline-block"}} />
               전략 목표 진행현황
-              <button onClick={()=>onManage&&onManage("전략")} style={{marginLeft:"auto",padding:"1px 9px",background:"#eff6ff",border:"1px solid #bfdbfe",borderRadius:"8px",fontSize:"9px",color:"#1d4ed8",cursor:"pointer",fontWeight:"700"}}>⚙ 목표 관리</button>
+              <button onClick={()=>onManage&&onManage("전략")} style={{marginLeft:"auto",padding:"1px 9px",background:"#f1f5fb",border:"1px solid #cbd5ea",borderRadius:"8px",fontSize:"9px",color:"#3f5c94",cursor:"pointer",fontWeight:"700"}}>⚙ 목표 관리</button>
             </div>
             {STRATEGY_ITEMS.length===0&&emptyGoalBox("전략")}
             {STRATEGY_ITEMS.map((item,i)=><ItemBar key={i} item={item} cat="전략" idx={i} isLast={i===STRATEGY_ITEMS.length-1} />)}
           </div>
-          <div style={{flex:1,background:"#fff",border:"1px solid #bbf7d0",borderTop:"3px solid #22c55e",borderRadius:"7px",padding:"8px 12px"}}>
-            <div style={{fontSize:"9px",fontWeight:"700",color:"#166534",marginBottom:"6px",display:"flex",alignItems:"center",gap:"5px"}}>
-              <span style={{width:"8px",height:"8px",borderRadius:"2px",background:"#22c55e",display:"inline-block"}} />
+          <div style={{background:"#fff",border:"1px solid #c9e0d3",borderTop:"3px solid #5a9a7a",borderRadius:"7px",padding:"8px 12px"}}>
+            <div style={{fontSize:"9px",fontWeight:"700",color:"#2f6b4f",marginBottom:"6px",display:"flex",alignItems:"center",gap:"5px"}}>
+              <span style={{width:"8px",height:"8px",borderRadius:"2px",background:"#5a9a7a",display:"inline-block"}} />
               업무 목표 진행현황
-              <button onClick={()=>onManage&&onManage("업무")} style={{marginLeft:"auto",padding:"1px 9px",background:"#f0fdf4",border:"1px solid #bbf7d0",borderRadius:"8px",fontSize:"9px",color:"#166534",cursor:"pointer",fontWeight:"700"}}>⚙ 목표 관리</button>
+              <button onClick={()=>onManage&&onManage("업무")} style={{marginLeft:"auto",padding:"1px 9px",background:"#f1f7f3",border:"1px solid #c9e0d3",borderRadius:"8px",fontSize:"9px",color:"#2f6b4f",cursor:"pointer",fontWeight:"700"}}>⚙ 목표 관리</button>
             </div>
             {WORK_ITEMS.length===0&&emptyGoalBox("업무")}
             {WORK_ITEMS.map((item,i)=><ItemBar key={i} item={item} cat="업무" idx={i} isLast={i===WORK_ITEMS.length-1} />)}
           </div>
+         </div>
+         {/* 오른쪽 절반: LABS 업무지시 현황 */}
+         <div style={{flex:1,minWidth:0,background:"#fff",border:"1px solid #dfe3f7",borderTop:"3px solid #6b76a8",borderRadius:"7px",padding:"8px 12px",boxSizing:"border-box"}}>
+          {(()=>{
+            const today=labsToday();
+            const isDone=it=>it.상태==="완료";
+            const late=it=>!isDone(it)&&it.목표일&&it.목표일<today;
+            const all=labsData?LABS_PARTS.flatMap(p=>(labsData[p.key]||[]).map(it=>({...it,_p:p}))):[];
+            const open=all.filter(it=>!isDone(it)).sort((a,b)=>{ const al=late(a),bl=late(b); if(al!==bl) return al?-1:1; return (a.목표일||"9999").localeCompare(b.목표일||"9999"); });
+            return (<>
+              <div style={{fontSize:"9px",fontWeight:"700",color:"#3b4482",marginBottom:"8px",display:"flex",alignItems:"center",gap:"5px"}}>
+                <span style={{width:"8px",height:"8px",borderRadius:"2px",background:"#6b76a8",display:"inline-block"}} />
+                LABS 업무지시 현황
+                <button onClick={()=>onOpenLabs&&onOpenLabs()} style={{marginLeft:"auto",padding:"1px 9px",background:"#f1f3fb",border:"1px solid #c3c9ef",borderRadius:"8px",fontSize:"9px",color:"#3b4482",cursor:"pointer",fontWeight:"700"}}>LABS 열기</button>
+              </div>
+              {!labsData&&<div style={{textAlign:"center",padding:"18px 0",fontSize:"11px",color:"#94a3b8"}}>불러오는 중...</div>}
+              {labsData&&(<>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"6px",marginBottom:"10px"}}>
+                  {LABS_PARTS.map(p=>{
+                    const list=labsData[p.key]||[];
+                    const o=list.filter(it=>!isDone(it)).length, l=list.filter(late).length, d=list.filter(isDone).length;
+                    return (
+                      <div key={p.key} onClick={()=>onOpenLabs&&onOpenLabs()} style={{cursor:"pointer",border:"1px solid #dfe3f7",borderTop:`3px solid ${p.color}`,borderRadius:"6px",padding:"6px 8px",background:"#fafbff"}}>
+                        <div style={{fontSize:"11px",fontWeight:"700",color:p.color,marginBottom:"4px"}}>{p.label}</div>
+                        <div style={{display:"flex",justifyContent:"space-between",fontSize:"10px",color:"#475569"}}><span>진행</span><b style={{color:"#1b1f4b"}}>{o}</b></div>
+                        <div style={{display:"flex",justifyContent:"space-between",fontSize:"10px",color:"#475569"}}><span>지연</span><b style={{color:l>0?"#c0703a":"#1b1f4b"}}>{l}</b></div>
+                        <div style={{display:"flex",justifyContent:"space-between",fontSize:"10px",color:"#475569"}}><span>완료</span><b style={{color:"#4a7c59"}}>{d}</b></div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div style={{fontSize:"10px",fontWeight:"700",color:"#3b4482",marginBottom:"4px"}}>지연·마감 임박 업무지시</div>
+                {open.length===0&&<div style={{padding:"14px 0",textAlign:"center",fontSize:"11px",color:"#94a3b8"}}>진행 중인 업무지시가 없습니다.</div>}
+                {open.slice(0,7).map(it=>{
+                  const dd=it.목표일?labsDiff(it.목표일,today):null;
+                  const lt=late(it);
+                  return (
+                    <div key={it.id} onClick={()=>onOpenLabs&&onOpenLabs()} style={{display:"flex",alignItems:"center",gap:"6px",padding:"5px 2px",borderTop:"1px dashed #dfe3f7",cursor:"pointer"}}>
+                      <span style={{flexShrink:0,fontSize:"9px",fontWeight:"700",color:"#fff",background:it._p.color,borderRadius:"4px",padding:"1px 6px"}}>{it._p.label}</span>
+                      <span style={{flex:1,minWidth:0,fontSize:"11px",color:"#1b1f4b",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{(it.업무지시||"").replace(/\s+/g," ")}</span>
+                      <span style={{flexShrink:0,fontSize:"10px",color:"#475569"}}>{it.담당||"-"}</span>
+                      <span style={{flexShrink:0,minWidth:"46px",textAlign:"center",fontSize:"9px",fontWeight:"700",padding:"1px 6px",borderRadius:"6px",color:lt?"#fff":dd!==null&&dd<=3?"#8a5a14":"#64748b",background:lt?"#c0703a":dd!==null&&dd<=3?"#fdf1d8":"#eef0f6"}}>{dd===null?"목표일 -":lt?`지연 ${-dd}일`:dd===0?"D-Day":`D-${dd}`}</span>
+                    </div>
+                  );
+                })}
+                {open.length>7&&<div style={{paddingTop:"4px",fontSize:"9px",color:"#94a3b8",textAlign:"right"}}>외 {open.length-7}건</div>}
+              </>)}
+            </>);
+          })()}
+         </div>
         </div>
       </div>
 
       {/* ── 섹션 2: 2027 품질관리팀 업무맵 (조직도) ── */}
       <div style={{padding:"6px 16px 4px",flexShrink:0}}>
         <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"6px"}}>
-          <div style={{width:"3px",height:"14px",background:"#3730a3",borderRadius:"2px"}} />
+          <div style={{width:"3px",height:"14px",background:"#3b4482",borderRadius:"2px"}} />
           <span style={{fontSize:"11px",fontWeight:"700",color:"#1b1f4b",letterSpacing:"0.5px"}}>2027 품질관리팀 업무맵</span>
           <span style={{fontSize:fs(7,0.47,11),color:"#5b6491"}}>카드를 클릭하면 해당 팀원의 업무로 이동합니다</span>
           <div style={{flex:1,height:"1px",background:"#c3c9ef"}} />
@@ -1557,7 +1618,7 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
       <div style={{flexShrink:0,padding:"0 16px 16px",width:"100%",boxSizing:"border-box"}}>
         {/* 최상위 노드 */}
         <div style={{display:"flex",justifyContent:"center"}}>
-          <div style={{background:"linear-gradient(135deg,#1b1f4b,#3730a3)",color:"#fff",padding:"8px 34px",borderRadius:"10px",textAlign:"center",boxShadow:"0 2px 8px rgba(59,31,10,0.25)"}}>
+          <div style={{background:"linear-gradient(135deg,#1b1f4b,#3b4482)",color:"#fff",padding:"8px 34px",borderRadius:"10px",textAlign:"center",boxShadow:"0 2px 8px rgba(59,31,10,0.25)"}}>
             <div style={{fontSize:fs(11,0.8,18),fontWeight:"800"}}>품질팀</div>
             <div style={{display:"flex",justifyContent:"center",gap:"6px",marginTop:"5px"}}>
               <span style={{fontSize:fs(8,0.53,12),fontWeight:"800",background:"rgba(255,255,255,0.18)",padding:"1px 9px",borderRadius:"8px"}}>TO {partKeys.reduce((a,k)=>a+ORG27[k].to,0)}</span>
@@ -1608,30 +1669,26 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
                       })();
                       return (
                         <div key={ri} onClick={()=>onNavigate(pk,mi>=0?mi:0)}
-                          onMouseEnter={e=>{ e.currentTarget.style.background="#eef0ff"; e.currentTarget.style.borderColor=pd.color; e.currentTarget.style.transform="translateY(-1px)"; }}
-                          onMouseLeave={e=>{ e.currentTarget.style.background="#fff"; e.currentTarget.style.borderColor="#dfe3f7"; e.currentTarget.style.transform="none"; }}
-                          style={{display:"flex",alignItems:"center",gap:"9px",padding:"8px",border:"1px solid #dfe3f7",borderRadius:"8px",background:"#fff",cursor:"pointer",minHeight:fs(52,3.8,92),boxSizing:"border-box",transition:"all 0.12s"}}>
-                          <img src={PHOTOS[r.name]} alt={r.name} style={{width:fs(30,2.42,58),height:fs(38,3.05,73),objectFit:"cover",borderRadius:"4px",border:"1px solid #c3c9ef",flexShrink:0}} />
-                          <div style={{minWidth:0,flex:1,display:"flex",alignItems:"center",flexWrap:"wrap",columnGap:"14px",rowGap:"4px"}}>
-                            <div style={{display:"flex",alignItems:"center",gap:"5px",flexShrink:0}}>
-                              <span style={{fontSize:fs(12,0.95,21),fontWeight:"800",color:"#1b1f4b",whiteSpace:"nowrap"}}>{r.name}</span>
-                              {r.role&&<span style={{fontSize:fs(7,0.47,11),fontWeight:"700",color:pd.color,background:pd.color+"18",border:`1px solid ${pd.color}50`,padding:"0 6px",borderRadius:"8px"}}>{r.role}</span>}
-                              {r.note&&<span style={{fontSize:fs(7,0.47,11),fontWeight:"700",color:"#78716c",background:"#e7e5e4",padding:"0 6px",borderRadius:"8px"}}>{r.note}</span>}
-                            </div>
-                            <div style={{flex:1,minWidth:"150px",display:"flex",alignItems:"baseline",justifyContent:"space-between",flexWrap:"wrap",columnGap:"12px",whiteSpace:"nowrap"}}>
-                              <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px"}}>
-                                <span style={{fontSize:fs(8,0.53,12),color:"#4b5580"}}>목표달성</span>
-                                <b style={{fontSize:fs(13,1.05,24),fontWeight:"800",color:rc(rate),lineHeight:1.1}}>{rate}%</b>
+                          onMouseEnter={e=>{ e.currentTarget.style.background="#eef0ff"; e.currentTarget.style.borderColor=pd.color; }}
+                          onMouseLeave={e=>{ e.currentTarget.style.background="#fff"; e.currentTarget.style.borderColor="#dfe3f7"; }}
+                          style={{display:"flex",alignItems:"center",gap:"2.6cqw",padding:"2cqw 2.4cqw",border:"1px solid #dfe3f7",borderRadius:"8px",background:"#fff",cursor:"pointer",boxSizing:"border-box",transition:"background 0.12s",containerType:"inline-size"}}>
+                          <img src={PHOTOS[r.name]} alt={r.name} style={{width:"12.5cqw",height:"16cqw",objectFit:"cover",borderRadius:"4px",border:"1px solid #c3c9ef",flexShrink:0}} />
+                          <div style={{display:"flex",alignItems:"center",gap:"1.4cqw",flexShrink:0}}>
+                            <span style={{fontSize:"clamp(11px,4.4cqw,18px)",fontWeight:"800",color:"#1b1f4b",whiteSpace:"nowrap"}}>{r.name}</span>
+                            {r.role&&<span style={{fontSize:"clamp(7px,2.3cqw,9px)",fontWeight:"700",color:pd.color,background:pd.color+"18",border:`1px solid ${pd.color}50`,padding:"0 1.6cqw",borderRadius:"8px",whiteSpace:"nowrap"}}>{r.role}</span>}
+                            {r.note&&<span style={{fontSize:"clamp(7px,2.3cqw,9px)",fontWeight:"700",color:"#78716c",background:"#e7e5e4",padding:"0 1.6cqw",borderRadius:"8px",whiteSpace:"nowrap"}}>{r.note}</span>}
+                          </div>
+                          <div style={{flex:1,minWidth:0,display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:"1.5cqw",whiteSpace:"nowrap"}}>
+                            {[
+                              {l:"목표달성",v:`${rate}%`,c:rc(rate)},
+                              {l:"업무",v:String(tasks.filter(t=>t.상태!=="완료").length),c:tasks.filter(t=>t.상태!=="완료").length>0?"#c0703a":"#2f6b4f"},
+                              {l:"업데이트",v:ld.replace("-","/"),c:"#2f3764"},
+                            ].map(x=>(
+                              <span key={x.l} style={{display:"inline-flex",alignItems:"baseline",gap:"0.8cqw"}}>
+                                <span style={{fontSize:"clamp(7px,2.4cqw,10px)",color:"#4b5580"}}>{x.l}</span>
+                                <b style={{fontSize:"clamp(10px,4cqw,16px)",fontWeight:"800",color:x.c,lineHeight:1.1}}>{x.v}</b>
                               </span>
-                              <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px"}}>
-                                <span style={{fontSize:fs(8,0.53,12),color:"#4b5580"}}>업무</span>
-                                <b style={{fontSize:fs(13,1.05,24),fontWeight:"800",color:tasks.filter(t=>t.상태!=="완료").length>0?"#c0703a":"#166534",lineHeight:1.1}}>{tasks.filter(t=>t.상태!=="완료").length}</b>
-                              </span>
-                              <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px"}}>
-                                <span style={{fontSize:fs(8,0.53,12),color:"#4b5580"}}>업데이트</span>
-                                <b style={{fontSize:fs(13,1.05,24),fontWeight:"800",color:"#1e3a5f",lineHeight:1.1}}>{ld.replace("-","/")}</b>
-                              </span>
-                            </div>
+                            ))}
                           </div>
                         </div>
                       );
@@ -1805,7 +1862,7 @@ function SummaryModal({ allData, onClose, defs=[] }) {
           <div style="flex:1;min-width:0;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span style="font-size:14px;font-weight:800;color:#1b1f4b;">${cd.item.label}</span>
-              <span style="font-size:9px;color:#fff;background:${cd.item.cat==="전략"?"#3b82f6":"#22c55e"};padding:1px 7px;border-radius:8px;font-weight:700;flex-shrink:0;">${cd.item.cat}목표 · ${cd.item.score}점</span>
+              <span style="font-size:9px;color:#fff;background:${cd.item.cat==="전략"?"#5b7db5":"#5a9a7a"};padding:1px 7px;border-radius:8px;font-weight:700;flex-shrink:0;">${cd.item.cat}목표 · ${cd.item.score}점</span>
             </div>
             ${cd.item.desc?`<div style="font-size:9px;color:#1b1f4b;margin-top:3px;line-height:1.4;min-height:25px;word-break:keep-all;text-wrap:pretty;">${noBreakParens(cd.item.desc)}</div>`:`<div style="min-height:25px;"></div>`}
           </div>
@@ -2080,7 +2137,7 @@ export default function App() {
 
   if(!storageLoaded) return (
     <div style={{fontFamily:"'Noto Sans KR','Malgun Gothic',sans-serif",background:"#f6f7fb",height:"100vh",display:"flex",alignItems:"center",justifyContent:"center",flexDirection:"column",gap:"12px"}}>
-      <div style={{width:"36px",height:"36px",border:"3px solid #dfe3f7",borderTop:"3px solid #4f46e5",borderRadius:"50%",animation:"spin 0.8s linear infinite"}} />
+      <div style={{width:"36px",height:"36px",border:"3px solid #dfe3f7",borderTop:"3px solid #4f5ba6",borderRadius:"50%",animation:"spin 0.8s linear infinite"}} />
       <div style={{fontSize:"13px",color:"#5b6491"}}>데이터 불러오는 중...</div>
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
     </div>
@@ -2089,7 +2146,7 @@ export default function App() {
   return (
     <div style={{fontFamily:"'Noto Sans KR','Malgun Gothic',sans-serif",background:"#f6f7fb",color:"#3b2a1a",display:"flex",flexDirection:"column",position:"fixed",top:0,left:0,right:0,bottom:0,overflow:"hidden",boxSizing:"border-box"}}>
       {/* 헤더 */}
-      <div style={{background:"linear-gradient(135deg,#1e1b4b,#312e81,#3730a3)",borderBottom:"2px solid #818cf8",padding:"12px 28px",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0}}>
+      <div style={{background:"linear-gradient(135deg,#232a52,#2f3764,#3b4482)",borderBottom:"2px solid #a3acd9",padding:"12px 28px",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0}}>
         <div style={{display:"flex",alignItems:"center",gap:"12px"}}>
           <div style={{width:"4px",height:"28px",background:"linear-gradient(#f97316,#fb923c)",borderRadius:"2px",boxShadow:"0 0 8px #f9731680"}} />
           <div onClick={()=>setActiveTab("dashboard")} style={{cursor:"pointer"}}
@@ -2126,7 +2183,7 @@ export default function App() {
       {/* 탭 - 파트별 요약 카드 */}
       <div style={{display:"flex",background:"#e6e9fb",borderBottom:"1px solid #aab2e6",flexShrink:0,alignItems:"stretch",padding:"6px 12px",gap:"6px"}}>
         {/* 팀 목표달성률 */}
-        <div onClick={()=>setActiveTab("dashboard")} style={{background:"linear-gradient(135deg,#312e81,#4f46e5)",borderRadius:"8px",padding:"6px 12px",color:"#fff",display:"flex",flexDirection:"column",justifyContent:"center",minWidth:"90px",flexShrink:0,cursor:"pointer"}}>
+        <div onClick={()=>setActiveTab("dashboard")} style={{background:"linear-gradient(135deg,#2f3764,#4f5ba6)",borderRadius:"8px",padding:"6px 12px",color:"#fff",display:"flex",flexDirection:"column",justifyContent:"center",minWidth:"90px",flexShrink:0,cursor:"pointer"}}>
           <div style={{fontSize:"8px",color:"#c7d2fe",marginBottom:"1px"}}>팀 목표달성률</div>
           <div style={{fontSize:"20px",fontWeight:"900",lineHeight:1}}>{Object.values(allData).flat().filter(isActiveMember).length>0?Math.round(Object.entries(MEMBERS).reduce((s,[p])=>s+allData[p].filter(isActiveMember).reduce((ss,m)=>ss+calcRate(m.goals),0),0)/Object.values(MEMBERS).reduce((s,pd)=>s+pd.members.filter(isActiveMember).length,0)):0}<span style={{fontSize:"9px"}}>%</span></div>
           <div style={{fontSize:"8px",color:"#c7d2fe",marginTop:"1px"}}>총 {Object.values(MEMBERS).reduce((s,pd)=>s+pd.members.filter(isActiveMember).length,0)}명</div>
@@ -2152,7 +2209,7 @@ export default function App() {
         })}
         <div style={{width:"1px",background:"#aab2e6",flexShrink:0,margin:"2px 0"}} />
         {/* 전체 업무 */}
-        <div onClick={()=>setActiveTab("dashboard")} style={{background:"linear-gradient(135deg,#1e3a5f,#4f46e5)",borderRadius:"8px",padding:"6px 12px",color:"#fff",display:"flex",flexDirection:"column",justifyContent:"center",minWidth:"90px",flexShrink:0,cursor:"pointer"}}>
+        <div onClick={()=>setActiveTab("dashboard")} style={{background:"linear-gradient(135deg,#2f3764,#4f5ba6)",borderRadius:"8px",padding:"6px 12px",color:"#fff",display:"flex",flexDirection:"column",justifyContent:"center",minWidth:"90px",flexShrink:0,cursor:"pointer"}}>
           <div style={{fontSize:"8px",color:"rgba(255,255,255,0.7)",marginBottom:"1px"}}>전체 업무</div>
           <div style={{fontSize:"20px",fontWeight:"900",lineHeight:1}}>{Object.entries(MEMBERS).reduce((s,[,pd])=>s+pd.members.reduce((ss,m)=>ss+(allWork[m.name]||[]).length,0),0)}</div>
           <div style={{fontSize:"8px",color:"rgba(255,255,255,0.7)",marginTop:"1px"}}>
@@ -2171,8 +2228,8 @@ export default function App() {
             <div key={key} onClick={()=>{ setActiveTab("detail"); setActivePart(key); setActiveMember(firstIdx(key)); }}
               onMouseEnter={e=>e.currentTarget.style.boxShadow="0 2px 8px #2563ab30"}
               onMouseLeave={e=>e.currentTarget.style.boxShadow="none"}
-              style={{background:"#fff",border:"1px solid #bfdbfe",borderTop:"3px solid #4f46e5",borderRadius:"8px",padding:"5px 10px",cursor:"pointer",flex:1,display:"flex",flexDirection:"column",justifyContent:"space-between",transition:"box-shadow 0.15s"}}>
-              <div style={{fontSize:"9px",color:"#1e3a5f",fontWeight:"700"}}>{pd.label}</div>
+              style={{background:"#fff",border:"1px solid #cbd5ea",borderTop:"3px solid #4f5ba6",borderRadius:"8px",padding:"5px 10px",cursor:"pointer",flex:1,display:"flex",flexDirection:"column",justifyContent:"space-between",transition:"box-shadow 0.15s"}}>
+              <div style={{fontSize:"9px",color:"#2f3764",fontWeight:"700"}}>{pd.label}</div>
               <div style={{display:"flex",alignItems:"flex-end",gap:"3px"}}>
                 <span style={{fontSize:"16px",fontWeight:"900",color:uc,lineHeight:1}}>{pUnd}</span>
                 <span style={{fontSize:"8px",color:"#94a3b8",marginBottom:"1px"}}>미완료</span>
@@ -2186,7 +2243,7 @@ export default function App() {
       {/* 콘텐츠 */}
       <div style={{flex:1,overflow:"hidden",display:"flex"}}>
         {activeTab==="dashboard"
-          ? <div style={{flex:1,overflow:"hidden",display:"flex"}}><Dashboard allData={allData} allWork={allWork} defs={goalDefs} onManage={setGoalModal} onNavigate={(p,mi)=>{ setActiveTab("detail"); setActivePart(p); setActiveMember(mi??0); }} /></div>
+          ? <div style={{flex:1,overflow:"hidden",display:"flex"}}><Dashboard allData={allData} allWork={allWork} defs={goalDefs} onManage={setGoalModal} onOpenLabs={()=>setShowLabs(true)} onNavigate={(p,mi)=>{ setActiveTab("detail"); setActivePart(p); setActiveMember(mi??0); }} /></div>
           : <>
               {/* 팀원 사이드바 */}
               <div style={{width:"160px",minWidth:"160px",background:"#e6e9fb",borderRight:"1px solid #aab2e6",overflowY:"auto"}}>
@@ -2215,7 +2272,7 @@ export default function App() {
                 style={{flex:1,display:"flex",overflow:"hidden",filter:member.exclude?"grayscale(0.85)":"none"}}>
                 {/* 좌측: 목표 관리 (브라운 계열) */}
                 <div style={{width:"50%",borderRight:"2px solid #475569",overflowY:"auto",background:"#f6f7fb",display:"flex",flexDirection:"column"}}>
-                  <div style={{padding:"12px 20px",borderBottom:"2px solid #c3c9ef",background:"linear-gradient(135deg,#312e81,#4f46e5)",flexShrink:0}}>
+                  <div style={{padding:"12px 20px",borderBottom:"2px solid #c3c9ef",background:"linear-gradient(135deg,#2f3764,#4f5ba6)",flexShrink:0}}>
                     <div style={{fontSize:"9px",color:"rgba(255,255,255,0.7)",letterSpacing:"1.5px",textTransform:"uppercase",marginBottom:"2px"}}>2027 팀원 목표</div>
                     <div style={{fontSize:"14px",fontWeight:"700",color:"#fff",display:"flex",alignItems:"center",gap:"6px"}}>
                       <span style={{fontSize:"16px"}}>🎯</span> 개인별 목표 관리
@@ -2238,16 +2295,16 @@ export default function App() {
                     </div>
                     <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"12px"}}>
                       <button onClick={()=>setGoalSlots(n=>n+1)} disabled={goalDefs.filter(d=>!savedGoals[member.name]?.[d.id]?.on).length-goalSlots<=0}
-                        style={{padding:"6px 16px",background:"#312e81",border:"none",borderRadius:"8px",color:"#fff",fontSize:"11px",fontWeight:"700",cursor:"pointer",opacity:goalDefs.filter(d=>!savedGoals[member.name]?.[d.id]?.on).length-goalSlots<=0?0.4:1}}>+ 목표 추가</button>
-                      <span style={{fontSize:"10px",color:"#5b6491"}}>{goalDefs.length===0?"등록된 팀 목표가 없습니다. 먼저 ⚙ 목표 등록·관리에서 등록하세요.":"버튼을 누르고 목록에서 내가 맡을 목표를 고르세요."}</span>
-                      <button onClick={()=>setGoalModal("전략")} style={{marginLeft:"auto",padding:"2px 10px",background:"#eef0ff",border:"1px solid #c3c9ef",borderRadius:"8px",fontSize:"10px",color:"#3730a3",cursor:"pointer",fontWeight:"700"}}>⚙ 목표 등록·관리</button>
+                        style={{padding:"6px 16px",background:"#2f3764",border:"none",borderRadius:"8px",color:"#fff",fontSize:"11px",fontWeight:"700",cursor:"pointer",opacity:goalDefs.filter(d=>!savedGoals[member.name]?.[d.id]?.on).length-goalSlots<=0?0.4:1}}>+ 목표 추가</button>
+                      <span style={{fontSize:"10px",color:"#5b6491"}}>{goalDefs.length===0?"등록된 팀 목표가 없습니다. 팀장이 목표를 등록하면 선택할 수 있습니다.":"버튼을 누르고 목록에서 내가 맡을 목표를 고르세요."}</span>
+                      
                     </div>
                     {member.goals.map((g,gi)=>{
                       const pct=g.배점>0?Math.round(((g.실적||0)/g.배점)*100):0;
                       // 전략: 파란, 업무: 초록, 개인: 브라운
-                      const goalBorderColor = g.cat==="전략"?"#3b82f6":g.cat==="업무"?"#22c55e":CAT_COLOR[g.cat];
-                      const goalBgColor = g.cat==="전략"?"#eff6ff":g.cat==="업무"?"#f0fdf4":CAT_BG[g.cat];
-                      const goalTextColor = g.cat==="전략"?"#1d4ed8":g.cat==="업무"?"#166534":CAT_COLOR[g.cat];
+                      const goalBorderColor = g.cat==="전략"?"#5b7db5":g.cat==="업무"?"#5a9a7a":CAT_COLOR[g.cat];
+                      const goalBgColor = g.cat==="전략"?"#f1f5fb":g.cat==="업무"?"#f1f7f3":CAT_BG[g.cat];
+                      const goalTextColor = g.cat==="전략"?"#3f5c94":g.cat==="업무"?"#2f6b4f":CAT_COLOR[g.cat];
                       return (
                         <div key={gi} style={{background:"#fff",border:"1px solid #e2e8f0",borderLeft:`4px solid ${goalBorderColor}`,borderRadius:"7px",padding:"12px 14px",marginBottom:"10px",boxShadow:"0 1px 3px rgba(0,0,0,0.05)"}}>
                           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:"4px"}}>
@@ -2287,14 +2344,14 @@ export default function App() {
                       );
                     })}
                     {Array.from({length:goalSlots}).map((_,si)=>(
-                      <div key={"slot"+si} style={{background:"#fff",border:"1.5px dashed #4f46e5",borderLeft:"4px solid #4f46e5",borderRadius:"7px",padding:"12px 14px",marginBottom:"10px"}}>
+                      <div key={"slot"+si} style={{background:"#fff",border:"1.5px dashed #4f5ba6",borderLeft:"4px solid #4f5ba6",borderRadius:"7px",padding:"12px 14px",marginBottom:"10px"}}>
                         <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
                           <select defaultValue="" onChange={e=>{ if(e.target.value){ toggleGoal(e.target.value,true); setGoalSlots(n=>Math.max(0,n-1)); } }}
                             style={{flex:1,padding:"7px 8px",border:"1px solid #aab2e6",borderRadius:"6px",fontSize:"12px",fontWeight:"600",color:"#1b1f4b",background:"#fafbff",outline:"none",cursor:"pointer"}}>
                             <option value="">▼ 목표를 선택하세요</option>
                             {["전략","업무"].map(c=>{ const ds=goalDefs.filter(d=>d.cat===c&&!savedGoals[member.name]?.[d.id]?.on); return ds.length?(<optgroup key={c} label={c+" 목표"}>{ds.map(d=><option key={d.id} value={d.id}>{d.title}</option>)}</optgroup>):null; })}
                           </select>
-                          <button onClick={()=>setGoalSlots(n=>Math.max(0,n-1))} style={{padding:"6px 12px",background:"#dfe3f7",border:"none",borderRadius:"6px",fontSize:"11px",color:"#3730a3",cursor:"pointer",fontWeight:"700"}}>취소</button>
+                          <button onClick={()=>setGoalSlots(n=>Math.max(0,n-1))} style={{padding:"6px 12px",background:"#dfe3f7",border:"none",borderRadius:"6px",fontSize:"11px",color:"#3b4482",cursor:"pointer",fontWeight:"700"}}>취소</button>
                         </div>
                       </div>
                     ))}
@@ -2313,7 +2370,7 @@ export default function App() {
       {restoreModal&&(
         <div style={{position:"fixed",inset:0,background:"rgba(59,26,10,0.5)",zIndex:3000,display:"flex",alignItems:"center",justifyContent:"center"}} onClick={()=>setRestoreModal(false)}>
           <div style={{background:"#f6f7fb",borderRadius:"10px",width:"520px",maxWidth:"94vw",boxShadow:"0 8px 32px rgba(91,51,23,0.3)"}} onClick={e=>e.stopPropagation()}>
-            <div style={{padding:"14px 20px",background:"#312e81",borderRadius:"10px 10px 0 0",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+            <div style={{padding:"14px 20px",background:"#2f3764",borderRadius:"10px 10px 0 0",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
               <div style={{fontSize:"14px",fontWeight:"700",color:"#fff"}}>📂 데이터 복원</div>
               <button onClick={()=>setRestoreModal(false)} style={{background:"none",border:"none",fontSize:"18px",color:"rgba(255,255,255,0.8)",cursor:"pointer"}}>✕</button>
             </div>
@@ -2322,7 +2379,7 @@ export default function App() {
               <textarea value={restoreText} onChange={e=>setRestoreText(e.target.value)} placeholder="백업 텍스트를 여기에 붙여넣기 하세요..." rows={6}
                 style={{width:"100%",padding:"8px 10px",border:"1px solid #aab2e6",borderRadius:"5px",fontSize:"11px",color:"#1b1f4b",background:"#fff",resize:"none",boxSizing:"border-box",fontFamily:"inherit",outline:"none"}} />
               <div style={{display:"flex",justifyContent:"flex-end",gap:"8px",marginTop:"10px"}}>
-                <button onClick={()=>setRestoreModal(false)} style={{padding:"6px 16px",background:"#dfe3f7",border:"none",borderRadius:"8px",fontSize:"11px",color:"#3730a3",cursor:"pointer",fontWeight:"600"}}>취소</button>
+                <button onClick={()=>setRestoreModal(false)} style={{padding:"6px 16px",background:"#dfe3f7",border:"none",borderRadius:"8px",fontSize:"11px",color:"#3b4482",cursor:"pointer",fontWeight:"600"}}>취소</button>
                 <button onClick={async()=>{
                   try {
                     const data=JSON.parse(restoreText);
@@ -2334,7 +2391,7 @@ export default function App() {
                     } catch(e){ console.error(e); }
                     setRestoreModal(false); setRestoreText(""); alert(`✅ 복원 완료!\n저장일시: ${data.savedAt?new Date(data.savedAt).toLocaleString("ko-KR"):"알 수 없음"}`);
                   } catch(err){ alert("❌ 형식이 올바르지 않습니다."); }
-                }} style={{padding:"6px 18px",background:"#312e81",border:"none",borderRadius:"8px",fontSize:"11px",color:"#fff",cursor:"pointer",fontWeight:"700"}}>복원 실행</button>
+                }} style={{padding:"6px 18px",background:"#2f3764",border:"none",borderRadius:"8px",fontSize:"11px",color:"#fff",cursor:"pointer",fontWeight:"700"}}>복원 실행</button>
               </div>
             </div>
           </div>
