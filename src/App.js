@@ -1336,6 +1336,85 @@ function Bar({ rate, color, height="5px" }) {
   return (<div style={{height,background:"#dfe3ec",borderRadius:"3px",overflow:"hidden",marginTop:"4px"}}><div style={{height:"100%",width:`${Math.min(rate,100)}%`,background:color||rateColor(rate),borderRadius:"3px",transition:"width 0.5s"}} /></div>);
 }
 
+// ── 목표 달성률 추이 ────────────────────────────────────────────
+const TREND_PALETTE = ["#4f5ba6","#0891b2","#7c3aed","#c0703a","#4a7c59","#b8860b","#be185d","#475569","#0d9488"];
+const trendMonthKey = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; };
+const trendLabel = k => `${k.slice(2,4)}.${k.slice(5)}`;
+function TrendChart({ months, series, height=250 }) {
+  const W=640, H=height, L=38, R=18, T=16, B=30;
+  const n=months.length;
+  const x=i=>n<=1?(L+(W-L-R)/2):L+((W-L-R)*i)/(n-1);
+  const y=v=>T+(H-T-B)*(1-Math.max(0,Math.min(100,v))/100);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} style={{width:"100%",height:"auto",display:"block"}}>
+      {[0,25,50,75,100].map(g=>(<g key={g}>
+        <line x1={L} x2={W-R} y1={y(g)} y2={y(g)} stroke="#e6e9f1" strokeWidth="1" />
+        <text x={L-6} y={y(g)+3} textAnchor="end" fontSize="10" fill="#6b7385">{g}%</text>
+      </g>))}
+      {months.map((m,i)=>(<text key={m} x={x(i)} y={H-10} textAnchor="middle" fontSize="10" fill="#6b7385">{trendLabel(m)}</text>))}
+      {series.map(se=>{
+        const pts=months.map((m,i)=>se.values[m]==null?null:[x(i),y(se.values[m]),se.values[m]]).filter(Boolean);
+        return (<g key={se.name}>
+          {pts.length>1&&<polyline fill="none" stroke={se.color} strokeWidth={se.bold?3:1.8} strokeLinejoin="round" strokeLinecap="round" points={pts.map(q=>q[0]+","+q[1]).join(" ")} />}
+          {pts.map((q,k)=>(<g key={k}><circle cx={q[0]} cy={q[1]} r={se.bold?4:3} fill="#fff" stroke={se.color} strokeWidth="2" />
+            {se.bold&&<text x={q[0]} y={q[1]-9} textAnchor="middle" fontSize="10" fontWeight="700" fill={se.color}>{q[2]}%</text>}</g>))}
+        </g>);
+      })}
+    </svg>
+  );
+}
+function TrendSpark({ values }) {
+  const v=values.filter(x=>x!=null);
+  if(v.length<2) return <div style={{fontSize:"9px",color:"#8b93a8",margin:"2px 0 6px"}}>추이: 매월 기록이 쌓이면 표시됩니다 (현재 {v.length}개월)</div>;
+  const W=190,H=34,pad=3;
+  const pts=v.map((val,i)=>[pad+((W-2*pad)*i)/(v.length-1),H-pad-((H-2*pad)*Math.max(0,Math.min(100,val)))/100]);
+  return (<svg viewBox={`0 0 ${W} ${H}`} style={{width:"100%",height:"34px",margin:"2px 0 6px",display:"block"}}>
+    <polyline fill="none" stroke="#4f5ba6" strokeWidth="2" strokeLinejoin="round" points={pts.map(q=>q.join(",")).join(" ")} />
+    {pts.map((q,i)=>(<circle key={i} cx={q[0]} cy={q[1]} r={i===pts.length-1?3:2} fill={i===pts.length-1?"#4f5ba6":"#fff"} stroke="#4f5ba6" strokeWidth="1.5" />))}
+  </svg>);
+}
+function TrendModal({ trend, allData, onClose }) {
+  const months=Object.keys(trend).sort();
+  const partKeys=Object.keys(MEMBERS);
+  const [mode,setMode]=useState("part");
+  const [pk,setPk]=useState(partKeys[0]);
+  let series=[];
+  if(mode==="part"){
+    series=[{name:"팀 전체",color:"#1f2540",bold:true,values:Object.fromEntries(months.map(m=>[m,trend[m].team]))},
+      ...partKeys.map(k=>({name:k,color:MEMBERS[k].color,values:Object.fromEntries(months.map(m=>[m,(trend[m].parts||{})[k]]))}))];
+  } else {
+    const names=allData[pk].filter(isActiveMember).map(m=>m.name);
+    series=names.map((nm,i)=>({name:nm,color:TREND_PALETTE[i%TREND_PALETTE.length],values:Object.fromEntries(months.map(m=>[m,(trend[m].members||{})[nm]]))}));
+  }
+  const tab=(active)=>({padding:"5px 14px",border:"1px solid "+(active?"#4f5ba6":"#dfe3ec"),background:active?"#4f5ba6":"#fff",color:active?"#fff":"#4b5563",borderRadius:"14px",fontSize:"11px",fontWeight:"700",cursor:"pointer"});
+  return (
+    <div style={{position:"fixed",inset:0,background:"rgba(20,25,50,0.5)",zIndex:4500,display:"flex",alignItems:"center",justifyContent:"center"}}>
+      <div style={{background:"#fff",borderRadius:"12px",width:"860px",maxWidth:"96vw",maxHeight:"92vh",overflow:"auto",boxShadow:"0 10px 40px rgba(20,25,50,0.3)"}}>
+        <div style={{padding:"14px 20px",borderBottom:"1px solid #e5e7ef",display:"flex",justifyContent:"space-between",alignItems:"center",position:"sticky",top:0,background:"#fff"}}>
+          <div><div style={{fontSize:"9px",color:"#6b7385",letterSpacing:"1px"}}>2027 품질팀</div><div style={{fontSize:"15px",fontWeight:"700",color:"#1f2540"}}>📈 목표 달성률 추이</div></div>
+          <button onClick={onClose} style={{background:"none",border:"none",fontSize:"20px",color:"#6b7385",cursor:"pointer"}}>✕</button>
+        </div>
+        <div style={{padding:"14px 20px"}}>
+          <div style={{display:"flex",gap:"6px",alignItems:"center",marginBottom:"10px",flexWrap:"wrap"}}>
+            <button onClick={()=>setMode("part")} style={tab(mode==="part")}>팀·파트</button>
+            <button onClick={()=>setMode("member")} style={tab(mode==="member")}>팀원별</button>
+            {mode==="member"&&<select value={pk} onChange={e=>setPk(e.target.value)} style={{padding:"4px 8px",border:"1px solid #dfe3ec",borderRadius:"8px",fontSize:"11px"}}>{partKeys.map(k=><option key={k} value={k}>{MEMBERS[k].label}</option>)}</select>}
+            <span style={{marginLeft:"auto",fontSize:"10px",color:"#6b7385"}}>월별 기록 · 해당 월 마지막으로 저장된 값</span>
+          </div>
+          {months.length===0?<div style={{padding:"40px 0",textAlign:"center",fontSize:"12px",color:"#8b93a8"}}>아직 기록이 없습니다.</div>:<TrendChart months={months} series={series} />}
+          <div style={{display:"flex",flexWrap:"wrap",gap:"12px",margin:"8px 0 12px"}}>
+            {series.map(se=>(<span key={se.name} style={{display:"inline-flex",alignItems:"center",gap:"5px",fontSize:"11px",color:"#1f2540",fontWeight:se.bold?"800":"500"}}><i style={{width:"14px",height:"3px",background:se.color,display:"inline-block",borderRadius:"2px"}} />{se.name}</span>))}
+          </div>
+          {months.length>0&&(<div style={{overflowX:"auto"}}><table style={{borderCollapse:"collapse",width:"100%",fontSize:"11px"}}>
+            <thead><tr style={{background:"#f3f4f8"}}><th style={{textAlign:"left",padding:"6px 8px",border:"1px solid #e3e6ee"}}>구분</th>{months.map(m=><th key={m} style={{padding:"6px 8px",border:"1px solid #e3e6ee"}}>{trendLabel(m)}</th>)}</tr></thead>
+            <tbody>{series.map(se=>(<tr key={se.name}><td style={{padding:"5px 8px",border:"1px solid #e3e6ee",fontWeight:"700",color:se.color}}>{se.name}</td>{months.map(m=><td key={m} style={{padding:"5px 8px",border:"1px solid #e3e6ee",textAlign:"center"}}>{se.values[m]==null?"-":se.values[m]+"%"}</td>)}</tr>))}</tbody>
+          </table></div>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Dashboard ──────────────────────────────────────────────────
 function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
   const partKeys = Object.keys(MEMBERS);
@@ -1380,6 +1459,25 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
   });
   const dOut = (pk,r) => overId===pk+":"+r._id&&dragInfo&&dragInfo.id!==r._id?"2px dashed #4f5ba6":"none";
 
+  // 월별 달성률 기록 (팀·파트·팀원) — 대시보드를 열 때 이번 달 값을 저장
+  const [trend, setTrend] = useState({});
+  const [trendLoaded, setTrendLoaded] = useState(false);
+  const [trendOpen, setTrendOpen] = useState(false);
+  useEffect(()=>{ let alive=true; dbGet('settings','trend2027').then(d=>{ if(alive){ setTrend(d||{}); setTrendLoaded(true); } }).catch(()=>{ if(alive) setTrendLoaded(true); }); return ()=>{ alive=false; }; },[]);
+  const snapshot = useMemo(()=>{
+    const members={}, parts={}; let all=[];
+    partKeys.forEach(k=>{ const act=allData[k].filter(isActiveMember); act.forEach(m=>{ members[m.name]=calcRate(m.goals); }); parts[k]=act.length?Math.round(act.reduce((x,m)=>x+calcRate(m.goals),0)/act.length):0; all=all.concat(act); });
+    return { team: all.length?Math.round(all.reduce((x,m)=>x+calcRate(m.goals),0)/all.length):0, parts, members };
+  },[allData]);
+  const monthKey = trendMonthKey();
+  useEffect(()=>{
+    if(!trendLoaded) return;
+    const cur=trend[monthKey];
+    if(cur && JSON.stringify(cur)===JSON.stringify(snapshot)) return;
+    setTrend(prev=>({...prev,[monthKey]:snapshot}));
+    dbSet('settings','trend2027',{[monthKey]:snapshot});
+  },[trendLoaded,snapshot]);
+  const teamSeries = Object.keys(trend).sort().map(m=>trend[m].team);
   const STRATEGY_ITEMS = defsToGroups(defs,"전략");
   const WORK_ITEMS     = defsToGroups(defs,"업무");
   const emptyGoalBox = (cat) => (
@@ -1548,10 +1646,11 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
       {/* ── 섹션 1: 2026년 품질팀 목표 진행현황 ── */}
       <div style={{padding:"8px 16px 4px",flexShrink:0}}>
        <div style={{display:"flex",gap:"10px",alignItems:"stretch"}}>
-        <div style={{width:"230px",flexShrink:0,background:"#fff",border:"1px solid #e3e6ee",boxShadow:"0 1px 2px rgba(20,25,50,0.04)",borderRadius:"8px",padding:"10px 14px",color:"#1f2540",display:"flex",flexDirection:"column",boxSizing:"border-box"}}>
+        <div onClick={()=>setTrendOpen(true)} title="클릭하면 달성률 추이를 볼 수 있습니다" style={{cursor:"pointer",width:"230px",flexShrink:0,background:"#fff",border:"1px solid #e3e6ee",boxShadow:"0 1px 2px rgba(20,25,50,0.04)",borderRadius:"8px",padding:"10px 14px",color:"#1f2540",display:"flex",flexDirection:"column",boxSizing:"border-box"}}>
           <div style={{fontSize:"10px",color:"#4b5563"}}>팀 목표달성률</div>
           <div style={{fontSize:"34px",fontWeight:"900",lineHeight:1.1,margin:"2px 0"}}>{(()=>{ const act=partKeys.flatMap(k=>allData[k].filter(isActiveMember)); return act.length?Math.round(act.reduce((x,m)=>x+calcRate(m.goals),0)/act.length):0; })()}<span style={{fontSize:"14px"}}>%</span></div>
-          <div style={{fontSize:"10px",color:"#4b5563",marginBottom:"8px"}}>총 {partKeys.reduce((x,k)=>x+allData[k].filter(isActiveMember).length,0)}명</div>
+          <div style={{fontSize:"10px",color:"#4b5563"}}>총 {partKeys.reduce((x,k)=>x+allData[k].filter(isActiveMember).length,0)}명 <span style={{color:"#4f5ba6",fontWeight:"700"}}>· 추이 보기 ›</span></div>
+          <TrendSpark values={teamSeries} />
           <div style={{display:"flex",flexDirection:"column",gap:"5px",marginTop:"auto"}}>
             {partKeys.map(k=>{ const pm=allData[k].filter(isActiveMember); const av=pm.length?Math.round(pm.reduce((x,m)=>x+calcRate(m.goals),0)/pm.length):0; return (
               <div key={k} style={{display:"flex",alignItems:"center",gap:"6px",fontSize:"10px"}}>
@@ -1681,6 +1780,8 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
           })}
         </div>
       </div>
+
+      {trendOpen&&<TrendModal trend={trend} allData={allData} onClose={()=>setTrendOpen(false)} />}
 
       {/* 대시보드 팀원 이름 클릭 팝업 */}
       {dashPopup&&(
