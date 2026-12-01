@@ -1539,7 +1539,7 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
           <div style={{flex:1,height:"1px",background:"#cbd5ea"}} />
         </div>
         <div style={{display:"flex",gap:"8px"}}>
-          <div style={{flex:1,minWidth:0,background:"#fff",border:"1px solid #cbd5ea",borderTop:"3px solid #5b7db5",borderRadius:"7px",padding:"8px 12px",maxHeight:"188px",overflowY:"auto"}}>
+          <div style={{flex:1,minWidth:0,background:"#fff",border:"1px solid #cbd5ea",borderTop:"3px solid #5b7db5",borderRadius:"7px",padding:"8px 12px",maxHeight:"290px",overflowY:"auto"}}>
             <div style={{fontSize:"9px",fontWeight:"700",color:"#3f5c94",marginBottom:"6px",display:"flex",alignItems:"center",gap:"5px"}}>
               <span style={{width:"8px",height:"8px",borderRadius:"2px",background:"#5b7db5",display:"inline-block"}} />
               전략 목표 진행현황
@@ -1548,7 +1548,7 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
             {STRATEGY_ITEMS.length===0&&emptyGoalBox("전략")}
             {STRATEGY_ITEMS.map((item,i)=><ItemBar key={i} item={item} cat="전략" idx={i} isLast={i===STRATEGY_ITEMS.length-1} />)}
           </div>
-          <div style={{flex:1,background:"#fff",border:"1px solid #c9e0d3",borderTop:"3px solid #5a9a7a",borderRadius:"7px",padding:"8px 12px",maxHeight:"188px",overflowY:"auto"}}>
+          <div style={{flex:1,background:"#fff",border:"1px solid #c9e0d3",borderTop:"3px solid #5a9a7a",borderRadius:"7px",padding:"8px 12px",maxHeight:"290px",overflowY:"auto"}}>
             <div style={{fontSize:"9px",fontWeight:"700",color:"#2f6b4f",marginBottom:"6px",display:"flex",alignItems:"center",gap:"5px"}}>
               <span style={{width:"8px",height:"8px",borderRadius:"2px",background:"#5a9a7a",display:"inline-block"}} />
               업무 목표 진행현황
@@ -2130,40 +2130,6 @@ export default function App() {
           <button onClick={()=>{ const bk={allData,allWork,allReq,savedAt:new Date().toISOString()}; navigator.clipboard.writeText(JSON.stringify(bk)).then(()=>alert("✅ 백업 완료!")).catch(()=>alert("클립보드 복사 실패")); }} style={{padding:"4px 8px",background:"rgba(255,255,255,0.08)",border:"1px solid rgba(255,255,255,0.15)",borderRadius:"10px",color:"#aab2e6",fontSize:"13px",cursor:"pointer"}}>BK</button>
           <button onClick={()=>{ setRestoreText(""); setRestoreModal(true); }} style={{padding:"4px 8px",background:"rgba(255,255,255,0.08)",border:"1px solid rgba(255,255,255,0.15)",borderRadius:"10px",color:"#aab2e6",fontSize:"13px",cursor:"pointer"}}>RS</button>
         </div>
-      </div>
-
-      {/* 탭 - 파트별 요약 카드 */}
-      <div style={{display:"flex",background:"#e6e9fb",borderBottom:"1px solid #aab2e6",flexShrink:0,alignItems:"stretch",padding:"6px 12px",gap:"6px"}}>
-        {/* 전체 업무 */}
-        <div onClick={()=>setActiveTab("dashboard")} style={{background:"linear-gradient(135deg,#2f3764,#4f5ba6)",borderRadius:"8px",padding:"6px 12px",color:"#fff",display:"flex",flexDirection:"column",justifyContent:"center",minWidth:"90px",flexShrink:0,cursor:"pointer"}}>
-          <div style={{fontSize:"8px",color:"rgba(255,255,255,0.7)",marginBottom:"1px"}}>전체 업무</div>
-          <div style={{fontSize:"20px",fontWeight:"900",lineHeight:1}}>{Object.entries(MEMBERS).reduce((s,[,pd])=>s+pd.members.reduce((ss,m)=>ss+(allWork[m.name]||[]).length,0),0)}</div>
-          <div style={{fontSize:"8px",color:"rgba(255,255,255,0.7)",marginTop:"1px"}}>
-            미완료 {Object.entries(MEMBERS).reduce((s,[,pd])=>s+pd.members.reduce((ss,m)=>ss+(allWork[m.name]||[]).filter(t=>t.상태!=="완료").length,0),0)}
-          </div>
-        </div>
-        {/* 파트별 업무 카드 */}
-        {Object.entries(MEMBERS).map(([key,pd])=>{
-          const pm=allData[key];
-          const pAll=pm.reduce((s,m)=>s+(allWork[m.name]||[]).length,0);
-          const pDone=pm.reduce((s,m)=>s+(allWork[m.name]||[]).filter(t=>t.상태==="완료").length,0);
-          const pUnd=pAll-pDone;
-          const pWR=pAll>0?Math.round((pDone/pAll)*100):0;
-          const uc=pUnd===0?"#4a7c59":pUnd<=5?"#b8860b":"#c0703a";
-          return (
-            <div key={key} onClick={()=>{ setActiveTab("detail"); setActivePart(key); setActiveMember(firstIdx(key)); }}
-              onMouseEnter={e=>e.currentTarget.style.boxShadow="0 2px 8px #2563ab30"}
-              onMouseLeave={e=>e.currentTarget.style.boxShadow="none"}
-              style={{background:"#fff",border:"1px solid #cbd5ea",borderTop:"3px solid #4f5ba6",borderRadius:"8px",padding:"5px 10px",cursor:"pointer",flex:1,display:"flex",flexDirection:"column",justifyContent:"space-between",transition:"box-shadow 0.15s"}}>
-              <div style={{fontSize:"9px",color:"#2f3764",fontWeight:"700"}}>{pd.label}</div>
-              <div style={{display:"flex",alignItems:"flex-end",gap:"3px"}}>
-                <span style={{fontSize:"16px",fontWeight:"900",color:uc,lineHeight:1}}>{pUnd}</span>
-                <span style={{fontSize:"8px",color:"#94a3b8",marginBottom:"1px"}}>미완료</span>
-              </div>
-              <div style={{fontSize:"8px",color:"#94a3b8"}}>전체 {pAll} · {pWR}%</div>
-            </div>
-          );
-        })}
       </div>
 
       {/* 콘텐츠 */}
