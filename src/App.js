@@ -1357,6 +1357,13 @@ const ORG_GROUP_KEYS = Object.keys(ORG_GROUPS);
 const groupColor = g => MEMBERS[ORG_GROUPS[g].keys[0]].color;
 const groupTo = g => ORG_GROUPS[g].keys.reduce((a,k)=>a+ORG27[k].to,0);
 const groupRosterRaw = g => ORG_GROUPS[g].keys.flatMap(k=>ORG27[k].roster.map(r=>({...r,_pk:k,role:r.role})));
+const groupRosterOrdered = (g, orderMap) => {
+  const items = groupRosterRaw(g).map((r,i)=>({...r,_id:r.vacant?`v${i}`:r.name}));
+  const saved = orderMap && Array.isArray(orderMap[g]) ? orderMap[g] : null;
+  if(!saved) return items;
+  const idx = r => { const k=saved.indexOf(r._id); return k<0?999:k; };
+  return [...items].sort((a,b)=>idx(a)-idx(b));
+};
 const isActiveMember = m => !m.exclude; // 집계 제외 인원(exclude)
 function Bar({ rate, color, height="5px" }) {
   return (<div style={{height,background:"#dfe3ec",borderRadius:"3px",overflow:"hidden",marginTop:"4px"}}><div style={{height:"100%",width:`${Math.min(rate,100)}%`,background:color||rateColor(rate),borderRadius:"3px",transition:"width 0.5s"}} /></div>);
@@ -1463,7 +1470,7 @@ function TrendModal({ trend, allData, onClose }) {
 }
 
 // ── Dashboard ──────────────────────────────────────────────────
-function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
+function Dashboard({ allData, allWork, onNavigate, defs=[], onManage, orderMap={}, onOrder }) {
   const partKeys = Object.keys(MEMBERS);
   const rc = r=>r>=80?"#4a7c59":r>=50?"#b8860b":"#c0703a";
   const leftRef = useRef(null);
@@ -1478,24 +1485,15 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage }) {
   },[allData]);
 
   // 팀원 카드 드래그 순서 변경 (같은 파트 내, Firestore에 저장)
-  const [orderMap, setOrderMap] = useState({});
   const [dragInfo, setDragInfo] = useState(null);
   const [overId, setOverId] = useState(null);
-  useEffect(()=>{ let alive=true; dbGet('settings','orgOrder2027').then(d=>{ if(alive&&d) setOrderMap(d); }).catch(()=>{}); return ()=>{ alive=false; }; },[]);
-  const rosterOf = (pk) => {
-    const items = groupRosterRaw(pk).map((r,i)=>({...r,_id:r.vacant?`v${i}`:r.name}));
-    const saved = Array.isArray(orderMap[pk])?orderMap[pk]:null;
-    if(!saved) return items;
-    const idx = r => { const k=saved.indexOf(r._id); return k<0?999:k; };
-    return [...items].sort((a,b)=>idx(a)-idx(b));
-  };
+  const rosterOf = (pk) => groupRosterOrdered(pk, orderMap);
   const dropOn = (pk, targetId) => {
     if(!dragInfo||dragInfo.pk!==pk||dragInfo.id===targetId) return;
     const ids = rosterOf(pk).map(r=>r._id).filter(x=>x!==dragInfo.id);
     const t = ids.indexOf(targetId);
     ids.splice(t<0?ids.length:t,0,dragInfo.id);
-    setOrderMap(prev=>({...prev,[pk]:ids}));
-    dbSet('settings','orgOrder2027',{[pk]:ids});
+    onOrder&&onOrder(pk,ids);
   };
   const dnd = (pk,r) => ({
     draggable:true,
@@ -2187,6 +2185,11 @@ export default function App() {
   const [resultModal, setResultModal] = useState(null);
   const [restoreModal, setRestoreModal] = useState(false);
   const [restoreText, setRestoreText]   = useState("");
+  const [orderMap, setOrderMap] = useState({});
+  useEffect(()=>{ let alive=true; dbGet('settings','orgOrder2027').then(d=>{ if(alive&&d) setOrderMap(d); }).catch(()=>{}); return ()=>{ alive=false; }; },[]);
+  const onOrder = (g, ids) => { setOrderMap(prev=>({...prev,[g]:ids})); dbSet('settings','orgOrder2027',{[g]:ids}); };
+  const [sbDrag, setSbDrag] = useState(null);
+  const [sbOver, setSbOver] = useState(null);
   const [activePart, setActivePart]     = useState("QC");
   const [activeMember, setActiveMember] = useState(()=>Math.max(0,MEMBERS.QC.members.findIndex(m=>!m.exclude)));
   const firstIdx = pk => Math.max(0,(allData[pk]||[]).findIndex(isActiveMember));
@@ -2315,12 +2318,17 @@ export default function App() {
       {/* 콘텐츠 */}
       <div style={{flex:1,overflow:"hidden",display:"flex"}}>
         {activeTab==="dashboard"
-          ? <div style={{flex:1,overflow:"hidden",display:"flex"}}><Dashboard allData={allData} allWork={allWork} defs={goalDefs} onManage={setGoalModal} onNavigate={(p,mi)=>{ setActiveTab("detail"); setActivePart(p); setActiveMember(mi??0); }} /></div>
+          ? <div style={{flex:1,overflow:"hidden",display:"flex"}}><Dashboard allData={allData} allWork={allWork} defs={goalDefs} onManage={setGoalModal} orderMap={orderMap} onOrder={onOrder} onNavigate={(p,mi)=>{ setActiveTab("detail"); setActivePart(p); setActiveMember(mi??0); }} /></div>
           : <>
               {/* 팀원 사이드바 */}
               <div style={{width:"160px",minWidth:"160px",background:"#f3f4f8",borderRight:"1px solid #e3e6ee",overflowY:"auto"}}>
-                {(()=>{ const g=ORG_GROUP_KEYS.find(k=>ORG_GROUPS[k].keys.includes(activePart))||"QC"; return ORG_GROUPS[g].keys.flatMap(k=>allData[k].map((m,i)=>({m,i,k}))); })().map(({m,i,k})=>{ const r=calcRate(m.goals); const isA=activePart===k&&activeMember===i;
-                  return <button key={k+m.name} onClick={()=>{ setActivePart(k); setActiveMember(i); }} style={{display:"block",width:"100%",padding:"12px 14px",textAlign:"left",border:"none",cursor:"pointer",background:isA?"#fff":(m.exclude?"#e7e2dc":"transparent"),opacity:m.exclude?0.75:1,borderLeft:`3px solid ${isA?part.color:"transparent"}`,borderBottom:"1px solid #dfe3ec"}}>
+                {(()=>{ const g=ORG_GROUP_KEYS.find(k=>ORG_GROUPS[k].keys.includes(activePart))||"QC"; const order=groupRosterOrdered(g,orderMap).map(r=>r._id); const pos=n=>{ const x=order.indexOf(n); return x<0?999:x; }; return ORG_GROUPS[g].keys.flatMap(k=>allData[k].map((m,i)=>({m,i,k,g}))).sort((a,b)=>pos(a.m.name)-pos(b.m.name)); })().map(({m,i,k,g})=>{ const r=calcRate(m.goals); const isA=activePart===k&&activeMember===i;
+                  return <button key={k+m.name} draggable={!m.exclude} title="드래그해서 순서를 바꿀 수 있습니다"
+                    onDragStart={e=>{ setSbDrag({g,name:m.name}); try{ e.dataTransfer.effectAllowed="move"; e.dataTransfer.setData("text/plain",m.name); }catch(_){} }}
+                    onDragOver={e=>{ if(sbDrag&&sbDrag.g===g&&sbDrag.name!==m.name){ e.preventDefault(); if(sbOver!==m.name) setSbOver(m.name); } }}
+                    onDrop={e=>{ e.preventDefault(); if(sbDrag&&sbDrag.g===g&&sbDrag.name!==m.name){ const ids=groupRosterOrdered(g,orderMap).map(x=>x._id).filter(x=>x!==sbDrag.name); const t=ids.indexOf(m.name); ids.splice(t<0?ids.length:t,0,sbDrag.name); onOrder(g,ids); } setSbOver(null); setSbDrag(null); }}
+                    onDragEnd={()=>{ setSbOver(null); setSbDrag(null); }}
+                    onClick={()=>{ setActivePart(k); setActiveMember(i); }} style={{outline:sbOver===m.name?"2px dashed #4f5ba6":"none",outlineOffset:"-2px",display:"block",width:"100%",padding:"12px 14px",textAlign:"left",border:"none",cursor:"pointer",background:isA?"#fff":(m.exclude?"#e7e2dc":"transparent"),opacity:m.exclude?0.75:1,borderLeft:`3px solid ${isA?part.color:"transparent"}`,borderBottom:"1px solid #dfe3ec"}}>
                     <div style={{fontSize:"13px",fontWeight:isA?"700":"400",color:m.exclude?"#8d857c":(isA?"#1b1f4b":"#4b5580")}}>{m.name}{m.exclude&&<span style={{marginLeft:"5px",fontSize:"9px",fontWeight:"700",color:"#78716c",background:"#d6d3d1",padding:"1px 6px",borderRadius:"8px"}}>제외</span>}</div>
                     <div style={{fontSize:"10px",color:rateColor(r),marginTop:"3px"}}>달성 {r}%</div>
                     <Bar rate={r} />
