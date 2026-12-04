@@ -899,6 +899,7 @@ function LabsModal({ onClose }) {
   const [filter, setFilter] = useState("미완료");
   const [form, setForm]     = useState(null);
   const today = labsToday();
+  const listRef = useRef(null);
 
   useEffect(()=>{
     let alive=true;
@@ -956,14 +957,14 @@ function LabsModal({ onClose }) {
   const items   = listOf(part);
   const shown   = items
     .filter(it=> filter==="전체" ? true : filter==="완료" ? isDone(it) : filter==="지연" ? overdue(it) : !isDone(it))
-    .sort((a,b)=>{ if(isDone(a)!==isDone(b)) return isDone(a)?1:-1; return (a.목표일||"9999").localeCompare(b.목표일||"9999"); });
+    .sort((a,b)=>{ if(isDone(a)!==isDone(b)) return isDone(a)?1:-1; return (b.지시일||"").localeCompare(a.지시일||""); });
   const cnt = {
     전체: items.length,
     미완료: items.filter(it=>!isDone(it)).length,
     완료: items.filter(isDone).length,
     지연: items.filter(overdue).length,
   };
-  const COLS = "0.85fr 2fr 0.7fr 0.9fr 1.8fr 0.8fr";
+  const COLS = "minmax(0,1fr) 110px 120px";
   const inp = {width:"100%",padding:"6px 8px",border:"1px solid #cbd5e1",borderRadius:"5px",fontSize:"12px",color:"#1e293b",background:"#fff",boxSizing:"border-box",fontFamily:"inherit",outline:"none"};
 
   return (
@@ -1060,40 +1061,29 @@ function LabsModal({ onClose }) {
 
         {/* 목록 헤더 */}
         <div style={{display:"grid",gridTemplateColumns:COLS,gap:"10px",padding:"7px 20px",background:"#f3f4f8",borderBottom:"1px solid #e3e6ee",flexShrink:0}}>
-          {["업무지시일","업무지시","담당","완료목표일","진행사항","상태"].map((h,i)=><div key={i} style={{fontSize:"10px",fontWeight:"700",color:"#4b5563"}}>{h}</div>)}
+          {["업무지시","담당","상태"].map((h,i)=><div key={i} style={{fontSize:"11px",fontWeight:"700",color:"#4b5563"}}>{h}</div>)}
         </div>
 
         {/* 목록 */}
-        <div style={{flex:1,overflowY:"auto"}}>
+        <div ref={listRef} style={{flex:1,overflowY:"auto"}}>
           {!loaded&&<div style={{textAlign:"center",color:"#94a3b8",fontSize:"12px",padding:"40px 0"}}>불러오는 중...</div>}
           {loaded&&shown.length===0&&<div style={{textAlign:"center",color:"#94a3b8",fontSize:"12px",padding:"40px 0"}}>{filter==="전체"?"등록된 업무지시가 없습니다":`${filter} 업무지시가 없습니다`}</div>}
           {loaded&&shown.map(it=>{
             const late=overdue(it);
-            const d = it.목표일 ? labsDiff(it.목표일,today) : null;
             const sc=LABS_STATUS_COLOR[it.상태]||"#64748b";
             return (
-              <div key={it.id} style={{display:"grid",gridTemplateColumns:COLS,gap:"10px",padding:"10px 20px",borderBottom:"1px solid #e5e8f0",borderLeft:`4px solid ${late?"#dc2626":sc}`,background:late?"#fff5f5":isDone(it)?"#f4f7f5":"#fff",alignItems:"start",opacity:isDone(it)?0.75:1}}>
-                <div style={{fontSize:"11px",color:"#334155",fontWeight:"600"}}>{it.지시일||"-"}</div>
-                <div onClick={()=>setForm({...it,이력:labsLog(it),새진행:""})} title="클릭하여 수정" style={{fontSize:"12px",fontWeight:"600",color:"#1e293b",lineHeight:"1.5",whiteSpace:"pre-line",textDecoration:isDone(it)?"line-through":"none",cursor:"pointer"}}>{it.업무지시}</div>
-                <div style={{fontSize:"11px",color:"#334155",fontWeight:"600"}}>{it.담당||"-"}</div>
-                <div>
-                  <div style={{fontSize:"11px",color:late?"#dc2626":"#334155",fontWeight:late?"700":"500"}}>{it.목표일||"-"}</div>
-                  {d!==null&&!isDone(it)&&<span style={{display:"inline-block",marginTop:"2px",fontSize:"9px",fontWeight:"800",color:late?"#fff":d<=3?"#b45309":"#64748b",background:late?"#dc2626":d<=3?"#fef3c7":"#f1f5f9",padding:"1px 6px",borderRadius:"6px"}}>{d<0?`지연 ${-d}일`:d===0?"D-Day":`D-${d}`}</span>}
-                  {isDone(it)&&it.완료일&&<div style={{fontSize:"9px",color:"#4a7c59",marginTop:"2px"}}>완료 {it.완료일}</div>}
+              <div key={it.id}
+                onClick={()=>{ setForm({...it,이력:labsLog(it),새진행:""}); if(listRef.current) listRef.current.scrollTop=0; }}
+                title="클릭하면 지시일·목표일·진행사항 전체를 볼 수 있습니다"
+                style={{display:"grid",gridTemplateColumns:COLS,gap:"12px",padding:"12px 20px",borderBottom:"1px solid #e5e8f0",borderLeft:`5px solid ${late?"#dc2626":sc}`,background:late?"#fff5f5":isDone(it)?"#f4f7f5":"#fff",alignItems:"center",opacity:isDone(it)?0.7:1,cursor:"pointer"}}>
+                <div style={{minWidth:0,fontSize:"14px",fontWeight:"700",color:isDone(it)?"#64748b":"#111827",lineHeight:"1.45",overflow:"hidden",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",textDecoration:isDone(it)?"line-through":"none"}}>
+                  {late&&<span style={{display:"inline-block",marginRight:"6px",fontSize:"10px",fontWeight:"800",color:"#fff",background:"#dc2626",padding:"1px 6px",borderRadius:"6px",textDecoration:"none"}}>지연</span>}
+                  {it.업무지시}
                 </div>
-                <div style={{fontSize:"11px",lineHeight:"1.55"}}>
-                  {labsLog(it).length===0&&<span style={{color:"#cbd5e1"}}>-</span>}
-                  {labsLog(it).slice(-3).reverse().map((h,k)=>(
-                    <div key={k} style={{display:"flex",gap:"5px",marginBottom:"2px",color:k===0?"#334155":"#64748b"}}>
-                      <span style={{flexShrink:0,fontWeight:"700",color:"#3b4468",fontSize:"10px"}}>{(h.날짜||"").slice(5)||"-"}</span>
-                      <span style={{whiteSpace:"pre-line"}}>{h.내용}</span>
-                    </div>
-                  ))}
-                  {labsLog(it).length>3&&<div style={{fontSize:"9px",color:"#94a3b8"}}>외 {labsLog(it).length-3}건 (클릭하여 전체 보기)</div>}
-                </div>
-                <div>
+                <div style={{fontSize:"13px",fontWeight:"600",color:"#334155",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{it.담당||"-"}</div>
+                <div onClick={e=>e.stopPropagation()}>
                   <select value={it.상태} onChange={e=>changeStatus(it.id,e.target.value)}
-                    style={{width:"100%",padding:"3px 4px",border:`1px solid ${sc}`,borderRadius:"6px",fontSize:"11px",fontWeight:"700",color:sc,background:LABS_STATUS_BG[it.상태]||"#fff",outline:"none",cursor:"pointer"}}>
+                    style={{width:"100%",padding:"5px 6px",border:`1px solid ${sc}`,borderRadius:"6px",fontSize:"12px",fontWeight:"700",color:sc,background:LABS_STATUS_BG[it.상태]||"#fff",outline:"none",cursor:"pointer"}}>
                     {LABS_STATUS.map(s=><option key={s}>{s}</option>)}
                   </select>
                 </div>
