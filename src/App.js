@@ -1121,6 +1121,7 @@ const AI_WORK_LINKS = [
   {id:"schedule", icon:"🗓️", title:"품질 일정관리 보드", desc:"품질팀 일정관리 보드", href:"https://qc-schedule.vercel.app/"},
   {id:"performance", icon:"📈", title:"품질팀 이행실적 대시보드", desc:"품질팀 이행실적 대시보드", href:"https://2026-quality-dashboard.vercel.app/"},
   {id:"openhouseDefect", icon:"🏠", title:"오픈하우스 하자 처리 현황 (AI분석)", desc:"오픈하우스 전 하자 처리 진행률 · D-7 목표선 · AI 예측", href:"https://hdc-openhouse-defect-public.vercel.app/"},
+  {id:"judgmentPredict", icon:"⚖️", title:"하자소송 판결금 예측 (HS1·HS2)", desc:"하자소송 판결금 예측 모델 · 감정 전(HS1) / 감정 후(HS2)", href:"https://judgment-data-lab.vercel.app/"},
 ];
 function AIWorkModal({ onClose }) {
   const [links, setLinks] = useState(AI_WORK_LINKS);
