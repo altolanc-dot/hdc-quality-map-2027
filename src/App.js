@@ -1188,6 +1188,200 @@ function AIWorkModal({ onClose }) {
   );
 }
 
+// ── AX 전환과제: 조직도 → 개인 클릭 → 개인이 작성한 AX 과제(2~3개) ──────────
+const AX_COL = 'ax2027';
+const AX_MAX = 3;
+const AX_FIELDS = [
+  {key:"asis",   label:"AS-IS (현재)",       ph:"현재 업무 방식과 문제점", rows:2},
+  {key:"tobe",   label:"TO-BE (목표 방향)",   ph:"AX 적용 후 업무 방식", rows:2},
+  {key:"kpi",    label:"정량 목표",           ph:"예) VOC 불만율 1.6% 이하", rows:1},
+  {key:"plan",   label:"추진 현황 / 계획",    ph:"현재 진행 상황과 다음 단계", rows:2},
+  {key:"effect", label:"기대효과",            ph:"예) 분류·담당 확인 시간 단축", rows:2},
+];
+const axBlank = () => ({id:`${Date.now()}-${Math.random().toString(36).slice(2,6)}`, title:"", asis:"", tobe:"", kpi:"", plan:"", effect:""});
+const axInp = {width:"100%",padding:"6px 8px",border:"1px solid #cbd5e1",borderRadius:"6px",fontSize:"12px",color:"#1e293b",background:"#fff",boxSizing:"border-box",fontFamily:"inherit",outline:"none",resize:"vertical",lineHeight:"1.5"};
+
+function AXModal({ onClose }) {
+  // 조직도 기준 인원 목록 (공석 제외, 휴직자 포함 표시)
+  const people = ORG_GROUP_KEYS.flatMap(g=>ORG_GROUPS[g].keys.flatMap(k=>ORG27[k].roster.filter(r=>!r.vacant).map(r=>({name:r.name, role:r.role, note:r.note, g, pk:k}))));
+  const [axData, setAxData] = useState({});
+  const [loaded, setLoaded] = useState(false);
+  const [view, setView]     = useState({name:null});   // name이 없으면 조직도
+  const [draft, setDraft]   = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(()=>{
+    let alive=true;
+    Promise.all(people.map(p=>dbGet(AX_COL,p.name))).then(res=>{
+      if(!alive) return;
+      const next={}; people.forEach((p,i)=>{ next[p.name]=res[i]?.items||[]; });
+      setAxData(next); setLoaded(true);
+    });
+    return ()=>{ alive=false; };
+  },[]);
+
+  // 저장 직전에 최신 데이터를 다시 읽어 반영 (여러 명이 동시에 작성해도 서로 덮어쓰지 않도록)
+  const writeItems = async (name, fn) => {
+    const latest = await dbGet(AX_COL, name);
+    const cur = latest?.items || axData[name] || [];
+    const next = fn(cur);
+    setAxData(prev=>({...prev,[name]:next}));
+    await dbSet(AX_COL, name, {items:next});
+  };
+
+  const saveDraft = async () => {
+    if(!draft || !draft.title.trim() || saving) return;
+    setSaving(true);
+    const now = new Date().toISOString().slice(0,16).replace("T"," ");
+    const clean = {...draft, title:draft.title.trim(), updatedAt:now};
+    await writeItems(view.name, cur => cur.some(x=>x.id===clean.id) ? cur.map(x=>x.id===clean.id?clean:x) : [...cur, clean]);
+    setSaving(false); setDraft(null);
+  };
+  const removeItem = async (id) => {
+    if(!window.confirm("이 AX 과제를 삭제할까요?")) return;
+    await writeItems(view.name, cur => cur.filter(x=>x.id!==id));
+    setDraft(null);
+  };
+
+  const pInfo  = view.name ? people.find(p=>p.name===view.name) : null;
+  const items  = view.name ? (axData[view.name]||[]) : [];
+  const color  = pInfo ? groupColor(pInfo.g) : "#4f5ba6";
+  const doneCnt = people.filter(p=>(axData[p.name]||[]).length>0).length;
+
+  return (
+    <div style={{position:"fixed",inset:0,background:"rgba(20,25,50,0.5)",zIndex:4000,display:"flex",alignItems:"center",justifyContent:"center"}} onClick={onClose}>
+      <div onClick={e=>e.stopPropagation()} style={{background:"#f8f9fc",borderRadius:"12px",width:"1000px",maxWidth:"96vw",height:"860px",maxHeight:"92vh",display:"flex",flexDirection:"column",overflow:"hidden",boxShadow:"0 10px 40px rgba(40,50,100,0.3)"}}>
+        {/* 헤더 */}
+        <div style={{padding:"14px 20px",background:"#fff",display:"flex",justifyContent:"space-between",alignItems:"center",flexShrink:0,borderBottom:"1px solid #e2e8f0"}}>
+          <div style={{display:"flex",alignItems:"center",gap:"12px"}}>
+            {view.name&&<button onClick={()=>{ setView({name:null}); setDraft(null); }} style={{padding:"5px 12px",background:"#eef0ff",border:"1px solid #c7cdf0",borderRadius:"8px",fontSize:"11px",fontWeight:"700",color:"#3b4468",cursor:"pointer"}}>← 조직도</button>}
+            <div>
+              <div style={{fontSize:"9px",color:"#6b7385",letterSpacing:"1px",marginBottom:"1px"}}>2027 품질팀</div>
+              <div style={{fontSize:"15px",fontWeight:"700",color:"#1f2540"}}>{view.name?`📑 ${view.name} · AX 전환과제`:"📑 AX 전환과제 조직도"}</div>
+            </div>
+          </div>
+          <button onClick={onClose} style={{background:"none",border:"none",fontSize:"20px",color:"#6b7385",cursor:"pointer"}}>✕</button>
+        </div>
+
+        {/* 본문 */}
+        <div style={{flex:1,overflowY:"auto",padding:"16px 20px"}}>
+          {!loaded&&<div style={{textAlign:"center",color:"#94a3b8",fontSize:"12px",padding:"40px 0"}}>불러오는 중...</div>}
+
+          {/* 1단계: 조직도 */}
+          {loaded&&!view.name&&(
+            <>
+              <div style={{fontSize:"12px",color:"#475569",marginBottom:"12px"}}>작성 완료 <b style={{color:"#1f2540"}}>{doneCnt}</b> / {people.length}명 · 이름을 클릭하면 개인별 AX 과제를 볼 수 있습니다</div>
+              {ORG_GROUP_KEYS.map(g=>{
+                const gc=groupColor(g);
+                const list=people.filter(p=>p.g===g);
+                return (
+                  <div key={g} style={{marginBottom:"16px",background:"#fff",border:`1px solid ${gc}80`,borderTop:`4px solid ${gc}`,borderRadius:"10px",overflow:"hidden"}}>
+                    <div style={{background:gc+"18",padding:"8px 14px",display:"flex",alignItems:"baseline",gap:"8px"}}>
+                      <span style={{fontSize:"14px",fontWeight:"800",color:gc}}>{g}</span>
+                      <span style={{fontSize:"11px",color:"#6b4a2e"}}>{ORG_GROUPS[g].desc}</span>
+                    </div>
+                    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"8px",padding:"10px"}}>
+                      {list.map(p=>{
+                        const n=(axData[p.name]||[]).length;
+                        return (
+                          <div key={p.name} onClick={()=>{ setView({name:p.name}); setDraft(null); }}
+                            onMouseEnter={e=>{ e.currentTarget.style.background="#eef0ff"; e.currentTarget.style.borderColor=gc; }}
+                            onMouseLeave={e=>{ e.currentTarget.style.background="#fff"; e.currentTarget.style.borderColor="#e6e9f1"; }}
+                            style={{display:"flex",alignItems:"center",gap:"10px",padding:"10px",border:"1px solid #e6e9f1",borderRadius:"8px",background:"#fff",cursor:"pointer",transition:"all 0.12s"}}>
+                            {PHOTOS[p.name]&&<img src={PHOTOS[p.name]} alt={p.name} style={{width:"40px",height:"50px",objectFit:"cover",borderRadius:"4px",border:"1px solid #dfe3ec",flexShrink:0}} />}
+                            <div style={{minWidth:0,flex:1}}>
+                              <div style={{display:"flex",alignItems:"center",gap:"5px",flexWrap:"wrap"}}>
+                                <span style={{fontSize:"13px",fontWeight:"800",color:"#1b1f4b"}}>{p.name}</span>
+                                {p.role&&<span style={{fontSize:"9px",fontWeight:"700",color:gc,background:gc+"18",border:`1px solid ${gc}50`,padding:"0 5px",borderRadius:"8px"}}>{p.role}</span>}
+                                {p.note&&<span style={{fontSize:"9px",fontWeight:"700",color:"#78716c",background:"#e7e5e4",padding:"0 5px",borderRadius:"8px"}}>{p.note}</span>}
+                              </div>
+                              <div style={{marginTop:"4px"}}>
+                                {n>0
+                                  ? <span style={{fontSize:"10px",fontWeight:"800",color:"#fff",background:gc,padding:"1px 8px",borderRadius:"8px"}}>AX {n}건</span>
+                                  : <span style={{fontSize:"10px",fontWeight:"700",color:"#94a3b8",background:"#f1f5f9",padding:"1px 8px",borderRadius:"8px"}}>미작성</span>}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </>
+          )}
+
+          {/* 2단계: 개인별 AX 과제 */}
+          {loaded&&view.name&&(
+            <>
+              <div style={{display:"flex",alignItems:"center",gap:"12px",marginBottom:"12px",padding:"10px 14px",background:"#fff",border:`1px solid ${color}60`,borderLeft:`5px solid ${color}`,borderRadius:"8px"}}>
+                {PHOTOS[view.name]&&<img src={PHOTOS[view.name]} alt={view.name} style={{width:"46px",height:"58px",objectFit:"cover",borderRadius:"5px",border:"1px solid #dfe3ec"}} />}
+                <div style={{flex:1}}>
+                  <div style={{fontSize:"15px",fontWeight:"800",color:"#1b1f4b"}}>{view.name} {pInfo.role&&<span style={{fontSize:"11px",color,fontWeight:"700"}}>· {pInfo.role}</span>}</div>
+                  <div style={{fontSize:"11px",color:"#64748b",marginTop:"2px"}}>{pInfo.g} 파트 · 작성 {items.length} / {AX_MAX}건</div>
+                </div>
+                <button onClick={()=>setDraft(axBlank())} disabled={items.length>=AX_MAX||!!draft}
+                  style={{padding:"7px 14px",background:items.length>=AX_MAX||draft?"#cbd5e1":color,border:"none",borderRadius:"8px",fontSize:"12px",color:"#fff",fontWeight:"700",cursor:items.length>=AX_MAX||draft?"default":"pointer"}}>
+                  + 과제 추가
+                </button>
+              </div>
+
+              {items.length===0&&!draft&&(
+                <div style={{textAlign:"center",color:"#94a3b8",fontSize:"12px",padding:"40px 0",background:"#fff",border:"1px dashed #cbd5e1",borderRadius:"10px"}}>아직 작성된 AX 과제가 없습니다. "+ 과제 추가"로 작성해 주세요.</div>
+              )}
+
+              {/* 신규 또는 수정 폼 */}
+              {draft&&(
+                <div style={{background:"#f4f6fb",border:"1px solid #c7cdf0",borderRadius:"10px",padding:"14px",marginBottom:"12px"}}>
+                  <div style={{fontSize:"11px",fontWeight:"700",color:"#3b4468",marginBottom:"8px"}}>{items.some(x=>x.id===draft.id)?"✏️ AX 과제 수정":"📝 AX 과제 등록"}</div>
+                  <div style={{marginBottom:"8px"}}>
+                    <div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>과제명 *</div>
+                    <input value={draft.title} onChange={e=>setDraft(p=>({...p,title:e.target.value}))} placeholder="예) 고객 불만 분석 기반 재발 방지 체계 구축" style={{...axInp,resize:"none"}} />
+                  </div>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}}>
+                    {AX_FIELDS.map(f=>(
+                      <div key={f.key}>
+                        <div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>{f.label}</div>
+                        <textarea value={draft[f.key]} onChange={e=>setDraft(p=>({...p,[f.key]:e.target.value}))} rows={f.rows} placeholder={f.ph} style={axInp} />
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{display:"flex",justifyContent:"flex-end",gap:"6px",marginTop:"10px"}}>
+                    {items.some(x=>x.id===draft.id)&&<button onClick={()=>removeItem(draft.id)} style={{marginRight:"auto",padding:"5px 14px",background:"#fff5f5",border:"1px solid #fecaca",borderRadius:"8px",fontSize:"11px",color:"#ef4444",cursor:"pointer",fontWeight:"700"}}>🗑 삭제</button>}
+                    <button onClick={()=>setDraft(null)} style={{padding:"5px 14px",background:"#e2e8f0",border:"none",borderRadius:"8px",fontSize:"11px",color:"#475569",cursor:"pointer",fontWeight:"600"}}>취소</button>
+                    <button onClick={saveDraft} disabled={!draft.title.trim()||saving} style={{padding:"5px 18px",background:draft.title.trim()&&!saving?color:"#94a3b8",border:"none",borderRadius:"8px",fontSize:"11px",color:"#fff",cursor:draft.title.trim()&&!saving?"pointer":"default",fontWeight:"700"}}>{saving?"저장 중...":"저장"}</button>
+                  </div>
+                </div>
+              )}
+
+              {/* 작성된 과제 목록 */}
+              {items.map((it,idx)=>(
+                (draft&&draft.id===it.id) ? null : (
+                  <div key={it.id} style={{background:"#fff",border:"1px solid #e6e9f1",borderLeft:`5px solid ${color}`,borderRadius:"10px",padding:"14px 16px",marginBottom:"10px"}}>
+                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:"10px",marginBottom:"10px"}}>
+                      <div style={{fontSize:"14px",fontWeight:"800",color:"#111827",lineHeight:"1.4"}}><span style={{color,marginRight:"6px"}}>{idx+1}.</span>{it.title}</div>
+                      <button onClick={()=>setDraft({...it})} style={{flexShrink:0,padding:"4px 12px",background:"#f1f5f9",border:"1px solid #cbd5e1",borderRadius:"6px",fontSize:"11px",color:"#334155",cursor:"pointer",fontWeight:"600"}}>수정</button>
+                    </div>
+                    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px 16px"}}>
+                      {AX_FIELDS.map(f=>(
+                        <div key={f.key} style={{gridColumn:f.key==="kpi"?"1 / -1":"auto"}}>
+                          <div style={{fontSize:"10px",fontWeight:"800",color:"#64748b",marginBottom:"2px"}}>{f.label}</div>
+                          <div style={{fontSize:"12px",color:it[f.key]?"#334155":"#cbd5e1",lineHeight:"1.55",whiteSpace:"pre-line"}}>{it[f.key]||"-"}</div>
+                        </div>
+                      ))}
+                    </div>
+                    {it.updatedAt&&<div style={{fontSize:"9px",color:"#94a3b8",marginTop:"8px"}}>수정 {it.updatedAt}</div>}
+                  </div>
+                )
+              ))}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── ReqSection ─────────────────────────────────────────────────
 function ReqSection({ name, reqData, setReqData, partColor }) {
   const [editing, setEditing] = useState(false);
@@ -2171,6 +2365,7 @@ export default function App() {
   const [activeTab, setActiveTab]   = useState("dashboard");
   const [showNotice, setShowNotice] = useState(false);
   const [showAIWork, setShowAIWork] = useState(false);
+  const [showAX, setShowAX] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   const [showLabs, setShowLabs] = useState(false);
   const [resultModal, setResultModal] = useState(null);
@@ -2296,6 +2491,7 @@ export default function App() {
               {cat} 목표{cnt>0&&<span style={{background:"rgba(255,255,255,0.28)",color:"#fff",fontSize:"10px",fontWeight:"800",padding:"1px 6px",borderRadius:"9px"}}>{cnt}</span>}
             </button>; })}
           <div style={{width:"1px",height:"20px",background:"rgba(255,255,255,0.25)"}} />
+          <button onClick={()=>setShowAX(true)} style={{padding:"4px 10px",background:"rgba(255,255,255,0.12)",border:"1px solid rgba(255,255,255,0.3)",borderRadius:"10px",color:"#fff",fontSize:"12px",fontWeight:"700",cursor:"pointer"}}>📑 AX 전환과제</button>
           <button onClick={()=>setShowAIWork(true)} style={{padding:"4px 10px",background:"rgba(255,255,255,0.12)",border:"1px solid rgba(255,255,255,0.3)",borderRadius:"10px",color:"#fff",fontSize:"12px",fontWeight:"700",cursor:"pointer"}}>🤖 AI업무전환</button>
           <button onClick={()=>setShowNotice(true)} style={{padding:"4px 10px",background:"rgba(255,255,255,0.08)",border:"1px solid rgba(255,255,255,0.22)",borderRadius:"10px",color:"#fff",fontSize:"12px",cursor:"pointer"}}>📢 공지</button>
           <button onClick={()=>setShowLabs(true)} style={{padding:"4px 12px",background:"rgba(255,255,255,0.12)",border:"1px solid rgba(255,255,255,0.3)",borderRadius:"10px",color:"#fff",fontSize:"11px",fontWeight:"700",cursor:"pointer"}}>🧪 LABS</button>
@@ -2474,6 +2670,7 @@ export default function App() {
       )}
       {showNotice&&<NoticeModal onClose={()=>setShowNotice(false)} />}
       {showAIWork&&<AIWorkModal onClose={()=>setShowAIWork(false)} />}
+      {showAX&&<AXModal onClose={()=>setShowAX(false)} />}
       {showLabs&&<LabsModal onClose={()=>setShowLabs(false)} />}
       {showSummary&&<SummaryModal allData={allData} defs={goalDefs} onClose={()=>setShowSummary(false)} />}
       {resultModal&&<ResultModal cat={resultModal.cat} initialGroup={resultModal.initialGroup} groups={defsToGroups(goalDefs,resultModal.cat)} onManage={()=>setGoalModal(resultModal.cat)} allData={allData} onClose={()=>setResultModal(null)} />}
