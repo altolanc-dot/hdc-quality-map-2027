@@ -2517,8 +2517,7 @@ export default function App() {
           </div>
         </div>
         <div style={{display:"flex",gap:"6px",alignItems:"center"}}>
-          <a href="https://hdc-quality-app.vercel.app" target="_blank" rel="noopener noreferrer" title="2026년 품질팀 업무맵 열기 (새 탭)"
-            style={{display:"flex",alignItems:"center",gap:"5px",padding:"5px 14px",background:"rgba(255,255,255,0.16)",border:"1px solid rgba(255,255,255,0.35)",borderRadius:"16px",color:"#fff",fontSize:"11px",fontWeight:"700",textDecoration:"none",cursor:"pointer"}}>26년 품질팀 업무맵 ↗</a>
+          <button onClick={()=>setShowAX(true)} style={{padding:"4px 12px",background:"linear-gradient(135deg,#facc15,#f59e0b)",border:"1px solid #fde68a",borderRadius:"10px",color:"#1f2540",fontSize:"12px",fontWeight:"800",cursor:"pointer",boxShadow:"0 0 0 2px rgba(250,204,21,0.35), 0 2px 8px rgba(245,158,11,0.45)"}}>📑 AX 전환과제</button>
           <div style={{width:"1px",height:"20px",background:"rgba(255,255,255,0.25)"}} />
           {/* 전략: 파란 버튼, 업무: 초록 버튼, 개인: 브라운 버튼 */}
           {[
@@ -2529,8 +2528,9 @@ export default function App() {
               style={{display:"flex",alignItems:"center",gap:"5px",padding:"5px 14px",background:bg,border:`1px solid ${border}`,borderRadius:"16px",color:"#fff",fontSize:"11px",fontWeight:"600",cursor:"pointer"}}>
               {cat} 목표{cnt>0&&<span style={{background:"rgba(255,255,255,0.28)",color:"#fff",fontSize:"10px",fontWeight:"800",padding:"1px 6px",borderRadius:"9px"}}>{cnt}</span>}
             </button>; })}
+          <a href="https://hdc-quality-app.vercel.app" target="_blank" rel="noopener noreferrer" title="2026년 품질팀 업무맵 열기 (새 탭)"
+            style={{display:"flex",alignItems:"center",gap:"5px",padding:"5px 14px",background:"rgba(255,255,255,0.16)",border:"1px solid rgba(255,255,255,0.35)",borderRadius:"16px",color:"#fff",fontSize:"11px",fontWeight:"700",textDecoration:"none",cursor:"pointer"}}>26년 품질팀 업무맵 ↗</a>
           <div style={{width:"1px",height:"20px",background:"rgba(255,255,255,0.25)"}} />
-          <button onClick={()=>setShowAX(true)} style={{padding:"4px 12px",background:"linear-gradient(135deg,#facc15,#f59e0b)",border:"1px solid #fde68a",borderRadius:"10px",color:"#1f2540",fontSize:"12px",fontWeight:"800",cursor:"pointer",boxShadow:"0 0 0 2px rgba(250,204,21,0.35), 0 2px 8px rgba(245,158,11,0.45)"}}>📑 AX 전환과제</button>
           <button onClick={()=>setShowAIWork(true)} style={{padding:"4px 10px",background:"rgba(255,255,255,0.12)",border:"1px solid rgba(255,255,255,0.3)",borderRadius:"10px",color:"#fff",fontSize:"12px",fontWeight:"700",cursor:"pointer"}}>🤖 AI업무전환</button>
           <button onClick={()=>setShowNotice(true)} style={{padding:"4px 10px",background:"rgba(255,255,255,0.08)",border:"1px solid rgba(255,255,255,0.22)",borderRadius:"10px",color:"#fff",fontSize:"12px",cursor:"pointer"}}>📢 공지</button>
           <button onClick={()=>setShowLabs(true)} style={{padding:"4px 12px",background:"rgba(255,255,255,0.12)",border:"1px solid rgba(255,255,255,0.3)",borderRadius:"10px",color:"#fff",fontSize:"11px",fontWeight:"700",cursor:"pointer"}}>🧪 LABS</button>
