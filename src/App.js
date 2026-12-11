@@ -1317,15 +1317,12 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
                               </div>
                               <div style={{marginTop:"5px"}}>
                                 {n>0 ? (
-                                  <>
-                                    {(axData[p.name]||[]).slice(0,3).map((x,xi)=>(
-                                      <div key={x.id} style={{fontSize:"11px",color:"#334155",fontWeight:"600",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{xi+1}. {x.title}</div>
-                                    ))}
-                                    <div style={{display:"flex",alignItems:"center",gap:"6px",marginTop:"4px"}}>
-                                      <div style={{flex:1,height:"6px",background:"#e2e8f0",borderRadius:"4px",overflow:"hidden"}}><div style={{width:`${axAvg(axData[p.name])}%`,height:"100%",background:gc}} /></div>
-                                      <span style={{fontSize:"10px",fontWeight:"800",color:gc,minWidth:"34px",textAlign:"right"}}>{axAvg(axData[p.name])}%</span>
+                                  (axData[p.name]||[]).slice(0,3).map((x,xi)=>(
+                                    <div key={x.id} style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"2px"}}>
+                                      <div style={{flex:1,minWidth:0,fontSize:"11px",color:"#334155",fontWeight:"600",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{xi+1}. {x.title}</div>
+                                      <span style={{flexShrink:0,width:"40px",textAlign:"right",fontSize:"11px",fontWeight:"800",color:gc}}>{Number(x.progress)||0}%</span>
                                     </div>
-                                  </>
+                                  ))
                                 ) : <span style={{fontSize:"10px",fontWeight:"700",color:"#94a3b8",background:"#f1f5f9",padding:"1px 8px",borderRadius:"8px"}}>미작성</span>}
                               </div>
                             </div>
