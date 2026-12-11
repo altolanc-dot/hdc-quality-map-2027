@@ -1457,6 +1457,17 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
                     </div>
                   </div>
 
+                  {/* 세부 내용 */}
+                  <div style={axSec}>세부 내용</div>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}}>
+                    {AX_DETAIL.map(f=>(
+                      <div key={f.key} style={f.full?{gridColumn:"1 / -1"}:undefined}>
+                        <div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>{f.label}</div>
+                        <textarea value={draft[f.key]||""} onChange={e=>setDraft(p=>({...p,[f.key]:e.target.value}))} rows={f.rows} placeholder={f.ph} style={axInp} />
+                      </div>
+                    ))}
+                  </div>
+
                   {/* 일정계획 (공정표) */}
                   <div style={axSec}>📊 일정계획 (공정표) — 작업별 계획 기간과 실적(%)을 입력하세요</div>
                   <div style={{display:"grid",gridTemplateColumns:"1.6fr 1fr 1fr 80px 28px",gap:"6px",fontSize:"10px",color:"#64748b",marginBottom:"4px"}}>
@@ -1499,17 +1510,6 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
                       style={{padding:"0 12px",background:dlogNew.text.trim()?"#3b4468":"#94a3b8",border:"none",borderRadius:"6px",fontSize:"11px",color:"#fff",fontWeight:"700",cursor:dlogNew.text.trim()?"pointer":"default"}}>추가</button>
                   </div>
 
-                  {/* 세부 내용 */}
-                  <div style={axSec}>세부 내용</div>
-                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}}>
-                    {AX_DETAIL.map(f=>(
-                      <div key={f.key} style={f.full?{gridColumn:"1 / -1"}:undefined}>
-                        <div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>{f.label}</div>
-                        <textarea value={draft[f.key]||""} onChange={e=>setDraft(p=>({...p,[f.key]:e.target.value}))} rows={f.rows} placeholder={f.ph} style={axInp} />
-                      </div>
-                    ))}
-                  </div>
-
                   <div style={{display:"flex",justifyContent:"flex-end",gap:"6px",marginTop:"12px"}}>
                     {items.some(x=>x.id===draft.id)&&<button onClick={()=>removeItem(draft.id)} style={{marginRight:"auto",padding:"5px 14px",background:"#fff5f5",border:"1px solid #fecaca",borderRadius:"8px",fontSize:"11px",color:"#ef4444",cursor:"pointer",fontWeight:"700"}}>🗑 삭제</button>}
                     <button onClick={()=>setDraft(null)} style={{padding:"5px 14px",background:"#e2e8f0",border:"none",borderRadius:"8px",fontSize:"11px",color:"#475569",cursor:"pointer",fontWeight:"600"}}>취소</button>
@@ -1536,6 +1536,15 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
                       </div>
                     </div>
 
+                    <div style={axSec}>세부 내용</div>
+                    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px 16px"}}>
+                      {AX_DETAIL.map(f=>(
+                        <div key={f.key} style={{gridColumn:f.full?"1 / -1":"auto"}}>
+                          <div style={{fontSize:"10px",fontWeight:"800",color:"#64748b",marginBottom:"2px"}}>{f.label}</div>
+                          <div style={{fontSize:"12px",color:it[f.key]?"#334155":"#cbd5e1",lineHeight:"1.55",whiteSpace:"pre-line"}}>{it[f.key]||"-"}</div>
+                        </div>
+                      ))}
+                    </div>
                     <div style={axSec}>📊 일정계획</div>
                     <AXGantt tasks={it.tasks||[]} color={color} />
 
@@ -1556,15 +1565,6 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
                         style={{padding:"0 12px",background:qv(it.id).text.trim()?color:"#94a3b8",border:"none",borderRadius:"6px",fontSize:"11px",color:"#fff",fontWeight:"700",cursor:qv(it.id).text.trim()?"pointer":"default"}}>기록</button>
                     </div>
 
-                    <div style={axSec}>세부 내용</div>
-                    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px 16px"}}>
-                      {AX_DETAIL.map(f=>(
-                        <div key={f.key} style={{gridColumn:f.full?"1 / -1":"auto"}}>
-                          <div style={{fontSize:"10px",fontWeight:"800",color:"#64748b",marginBottom:"2px"}}>{f.label}</div>
-                          <div style={{fontSize:"12px",color:it[f.key]?"#334155":"#cbd5e1",lineHeight:"1.55",whiteSpace:"pre-line"}}>{it[f.key]||"-"}</div>
-                        </div>
-                      ))}
-                    </div>
                     {it.updatedAt&&<div style={{fontSize:"9px",color:"#94a3b8",marginTop:"8px"}}>수정 {it.updatedAt}</div>}
                   </div>
                 )
