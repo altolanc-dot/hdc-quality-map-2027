@@ -1188,24 +1188,67 @@ function AIWorkModal({ onClose }) {
   );
 }
 
-// ── AX 전환과제: 조직도 → 개인 클릭 → 개인이 작성한 AX 과제(2~3개) ──────────
+// ── AX 전환과제: 조직도 → 개인 클릭 → 과제 (일정 공정표 · 추진경과 공유) ──────────
 const AX_COL = 'ax2027';
 const AX_MAX = 3;
-const AX_FIELDS = [
-  {key:"asis",   label:"AS-IS (현재)",       ph:"현재 업무 방식과 문제점", rows:2},
-  {key:"tobe",   label:"TO-BE (목표 방향)",   ph:"AX 적용 후 업무 방식", rows:2},
-  {key:"kpi",    label:"정량적인 목표설정",           ph:"예) VOC 불만율 1.6% 이하", rows:1, full:true},
-  {key:"plan",   label:"추진 현황 / 계획",    ph:"현재 진행 상황과 다음 단계", rows:2},
-  {key:"effect", label:"기대효과",            ph:"예) 분류·담당 확인 시간 30분 → 10분 (건당)", rows:2},
-  {key:"schedule", label:"일정 계획 (단계별)", ph:"예) 12/18 현황 정리 · 1월 시범 적용 · 2월 전사 확대", rows:3, full:true},
-];
-const axBlank = () => ({id:`${Date.now()}-${Math.random().toString(36).slice(2,6)}`, title:"", start:"", due:"", progress:0, asis:"", tobe:"", kpi:"", plan:"", effect:"", schedule:""});
-const axAvg = items => items&&items.length ? Math.round(items.reduce((a,x)=>a+(Number(x.progress)||0),0)/items.length) : 0;
-const axDday = d => { if(!d) return ""; const n=Math.round((new Date(d+"T00:00:00")-new Date(new Date().toISOString().slice(0,10)+"T00:00:00"))/86400000); return n<0?`지연 ${-n}일`:n===0?"D-Day":`D-${n}`; };
+const AX_TASK_MAX = 12;
+const axUid = () => `${Date.now()}-${Math.random().toString(36).slice(2,6)}`;
+const axBlank = () => ({id:axUid(), title:"", start:"", due:"", progress:0, tasks:[], log:[], asis:"", tobe:"", kpi:""});
+const axTaskBlank = () => ({id:axUid(), name:"", start:"", end:"", actual:0});
 const axInp = {width:"100%",padding:"6px 8px",border:"1px solid #cbd5e1",borderRadius:"6px",fontSize:"12px",color:"#1e293b",background:"#fff",boxSizing:"border-box",fontFamily:"inherit",outline:"none",resize:"vertical",lineHeight:"1.5"};
+const axSec = {fontSize:"11px",fontWeight:"800",color:"#3b4468",margin:"14px 0 6px"};
+const AX_DETAIL = [
+  {key:"asis", label:"AS-IS (현재)",         ph:"현재 업무 방식과 문제점", rows:2},
+  {key:"tobe", label:"TO-BE (목표 방향)",     ph:"AX 적용 후 업무 방식", rows:2},
+  {key:"kpi",  label:"정량적인 목표설정",     ph:"예) VOC 불만율 1.6% 이하 · 동일 유형 재발 30% 감소", rows:2, full:true},
+];
+const axToday = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const axDiff = (a,b) => Math.round((new Date(a+"T00:00:00")-new Date(b+"T00:00:00"))/86400000);
+const axTasksOf = it => (it&&it.tasks||[]).filter(t=>t.name&&t.name.trim());
+// 진행률: 일정 작업이 있으면 작업 실적의 평균, 없으면 직접 입력값
+const axProg = it => { const t=axTasksOf(it); return t.length ? Math.round(t.reduce((a,x)=>a+(Number(x.actual)||0),0)/t.length) : (Number(it?.progress)||0); };
+const axAvg = items => items&&items.length ? Math.round(items.reduce((a,x)=>a+axProg(x),0)/items.length) : 0;
+const axDday = d => { if(!d) return ""; const n=axDiff(d,axToday()); return n<0?`지연 ${-n}일`:n===0?"D-Day":`D-${n}`; };
+const axLogSorted = it => [...(it?.log||[])].sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+
+// 공정표(간트): 계획 기간(회색) 안에 실적(색)을 채워서 표시, 오늘 날짜는 빨간 선
+function AXGantt({ tasks, color }) {
+  const valid = (tasks||[]).filter(t=>t.name&&t.start&&t.end&&t.end>=t.start);
+  if(!valid.length) return <div style={{fontSize:"11px",color:"#94a3b8",padding:"8px 0"}}>작업의 시작·종료일을 입력하면 공정표가 표시됩니다.</div>;
+  const min=[...valid.map(t=>t.start)].sort()[0];
+  const max=[...valid.map(t=>t.end)].sort().reverse()[0];
+  const span=Math.max(1,axDiff(max,min)+1);
+  const left=d=>(axDiff(d,min)/span)*100;
+  const wid=(s,e)=>((axDiff(e,s)+1)/span)*100;
+  const today=axToday();
+  const inRange=today>=min&&today<=max;
+  return (
+    <div style={{background:"#fff",border:"1px solid #e2e8f0",borderRadius:"8px",padding:"10px 12px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",fontSize:"9px",color:"#64748b",marginLeft:"158px",marginBottom:"6px"}}>
+        <span>{min}</span>
+        <span>{max}{inRange&&<b style={{color:"#dc2626",marginLeft:"6px"}}>● 오늘 {today.slice(5)}</b>}</span>
+      </div>
+      {valid.map(t=>(
+        <div key={t.id} style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"6px"}}>
+          <div title={t.name} style={{width:"150px",flexShrink:0,fontSize:"11px",fontWeight:"700",color:"#334155",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.name}</div>
+          <div style={{flex:1,position:"relative",height:"18px",background:"#f8fafc",borderRadius:"4px"}}>
+            <div style={{position:"absolute",left:`${left(t.start)}%`,width:`${wid(t.start,t.end)}%`,top:"3px",height:"12px",background:"#e2e8f0",borderRadius:"3px",overflow:"hidden"}}>
+              <div style={{width:`${Math.min(100,Math.max(0,Number(t.actual)||0))}%`,height:"100%",background:color}} />
+            </div>
+            {inRange&&<div style={{position:"absolute",left:`${left(today)}%`,top:0,bottom:0,width:"2px",background:"#dc2626"}} />}
+          </div>
+          <span style={{width:"38px",flexShrink:0,textAlign:"right",fontSize:"11px",fontWeight:"800",color}}>{Number(t.actual)||0}%</span>
+        </div>
+      ))}
+      <div style={{display:"flex",gap:"12px",fontSize:"9px",color:"#64748b",marginTop:"4px",marginLeft:"158px"}}>
+        <span>■ 회색: 계획 기간</span><span style={{color}}>■ 색: 실적</span>
+      </div>
+    </div>
+  );
+}
 
 function AXModal({ onClose, orderMap={}, onOrder }) {
-  // 조직도 기준 인원 목록 (공석 제외, 휴직자 포함 표시)
+  // 조직도 기준 인원 (공석 제외, 휴직자 포함 표시)
   const people = ORG_GROUP_KEYS.flatMap(g=>ORG_GROUPS[g].keys.flatMap(k=>ORG27[k].roster.filter(r=>!r.vacant).map(r=>({name:r.name, role:r.role, note:r.note, g, pk:k}))));
   const [axData, setAxData] = useState({});
   const [loaded, setLoaded] = useState(false);
@@ -1214,15 +1257,8 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
   const [saving, setSaving] = useState(false);
   const [dragKey, setDragKey] = useState(null);
   const [overKey, setOverKey] = useState(null);
-  const dropOn = (g, targetName) => {
-    if(!dragKey || dragKey.g!==g || dragKey.name===targetName || !onOrder){ setDragKey(null); setOverKey(null); return; }
-    const ids = groupRosterOrdered(g, orderMap).map(x=>x._id);
-    const from = ids.indexOf(dragKey.name), to = ids.indexOf(targetName);
-    if(from<0 || to<0){ setDragKey(null); setOverKey(null); return; }
-    ids.splice(from,1); ids.splice(to,0,dragKey.name);
-    onOrder(g, ids);
-    setDragKey(null); setOverKey(null);
-  };
+  const [quick, setQuick]   = useState({});            // 과제별 빠른 경과 입력 {id:{date,text}}
+  const [dlogNew, setDlogNew] = useState({date:axToday(), text:""});
 
   useEffect(()=>{
     let alive=true;
@@ -1234,7 +1270,7 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
     return ()=>{ alive=false; };
   },[]);
 
-  // 저장 직전에 최신 데이터를 다시 읽어 반영 (여러 명이 동시에 작성해도 서로 덮어쓰지 않도록)
+  // 저장 직전 최신 데이터를 다시 읽어 반영 (여러 명이 동시에 작성해도 덮어쓰지 않도록)
   const writeItems = async (name, fn) => {
     const latest = await dbGet(AX_COL, name);
     const cur = latest?.items || axData[name] || [];
@@ -1243,11 +1279,27 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
     await dbSet(AX_COL, name, {items:next});
   };
 
+  // 조직도 드래그 순서 변경 (대시보드 조직도와 같은 순서 저장)
+  const dropOn = (g, targetName) => {
+    if(!dragKey || dragKey.g!==g || dragKey.name===targetName || !onOrder){ setDragKey(null); setOverKey(null); return; }
+    const ids = groupRosterOrdered(g, orderMap).map(x=>x._id);
+    const from = ids.indexOf(dragKey.name), to = ids.indexOf(targetName);
+    if(from<0 || to<0){ setDragKey(null); setOverKey(null); return; }
+    ids.splice(from,1); ids.splice(to,0,dragKey.name);
+    onOrder(g, ids);
+    setDragKey(null); setOverKey(null);
+  };
+
   const saveDraft = async () => {
     if(!draft || !draft.title.trim() || saving) return;
     setSaving(true);
     const now = new Date().toISOString().slice(0,16).replace("T"," ");
-    const clean = {...draft, title:draft.title.trim(), updatedAt:now};
+    const tasks = axTasksOf(draft).map(t=>({...t, name:t.name.trim(), actual:Number(t.actual)||0}));
+    const clean = {
+      ...draft, title:draft.title.trim(), tasks,
+      log:(draft.log||[]).filter(l=>(l.text||"").trim()),
+      progress:axProg({...draft, tasks}), updatedAt:now,
+    };
     await writeItems(view.name, cur => cur.some(x=>x.id===clean.id) ? cur.map(x=>x.id===clean.id?clean:x) : [...cur, clean]);
     setSaving(false); setDraft(null);
   };
@@ -1256,15 +1308,38 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
     await writeItems(view.name, cur => cur.filter(x=>x.id!==id));
     setDraft(null);
   };
+  // 상세 화면에서 바로 추진경과 기록 (즉시 공유)
+  const qv = id => quick[id] || {date:axToday(), text:""};
+  const setQv = (id, patch) => setQuick(prev=>({...prev, [id]:{...qv(id), ...patch}}));
+  const addQuickLog = async (item) => {
+    const text = qv(item.id).text.trim(); if(!text) return;
+    const date = qv(item.id).date || axToday();
+    await writeItems(view.name, cur => cur.map(x=>x.id===item.id ? {...x, log:[...(x.log||[]), {id:axUid(), date, text}]} : x));
+    setQv(item.id, {text:""});
+  };
+  const removeLog = async (item, logId) => {
+    await writeItems(view.name, cur => cur.map(x=>x.id===item.id ? {...x, log:(x.log||[]).filter(l=>l.id!==logId)} : x));
+  };
+  // 입력 폼 내 작업·경과 편집
+  const updTask = (id, patch) => setDraft(p=>({...p, tasks:(p.tasks||[]).map(t=>t.id===id?{...t,...patch}:t)}));
+  const addTask = () => setDraft(p=>({...p, tasks:[...(p.tasks||[]), axTaskBlank()]}));
+  const delTask = id => setDraft(p=>({...p, tasks:(p.tasks||[]).filter(t=>t.id!==id)}));
+  const addDraftLog = () => {
+    if(!dlogNew.text.trim()) return;
+    setDraft(p=>({...p, log:[...(p.log||[]), {id:axUid(), date:dlogNew.date||axToday(), text:dlogNew.text.trim()}]}));
+    setDlogNew(n=>({...n, text:""}));
+  };
+  const delDraftLog = id => setDraft(p=>({...p, log:(p.log||[]).filter(l=>l.id!==id)}));
 
-  const pInfo  = view.name ? people.find(p=>p.name===view.name) : null;
-  const items  = view.name ? (axData[view.name]||[]) : [];
-  const color  = pInfo ? groupColor(pInfo.g) : "#4f5ba6";
+  const pInfo   = view.name ? people.find(p=>p.name===view.name) : null;
+  const items   = view.name ? (axData[view.name]||[]) : [];
+  const color   = pInfo ? groupColor(pInfo.g) : "#4f5ba6";
   const doneCnt = people.filter(p=>(axData[p.name]||[]).length>0).length;
+  const draftHasTasks = axTasksOf(draft).length>0;
 
   return (
     <div style={{position:"fixed",inset:0,background:"rgba(20,25,50,0.5)",zIndex:4000,display:"flex",alignItems:"center",justifyContent:"center"}} onClick={onClose}>
-      <div onClick={e=>e.stopPropagation()} style={{background:"#f8f9fc",borderRadius:"12px",width:"1000px",maxWidth:"96vw",height:"860px",maxHeight:"92vh",display:"flex",flexDirection:"column",overflow:"hidden",boxShadow:"0 10px 40px rgba(40,50,100,0.3)"}}>
+      <div onClick={e=>e.stopPropagation()} style={{background:"#f8f9fc",borderRadius:"12px",width:"1040px",maxWidth:"96vw",height:"880px",maxHeight:"92vh",display:"flex",flexDirection:"column",overflow:"hidden",boxShadow:"0 10px 40px rgba(40,50,100,0.3)"}}>
         {/* 헤더 */}
         <div style={{padding:"14px 20px",background:"#fff",display:"flex",justifyContent:"space-between",alignItems:"center",flexShrink:0,borderBottom:"1px solid #e2e8f0"}}>
           <div style={{display:"flex",alignItems:"center",gap:"12px"}}>
@@ -1296,7 +1371,7 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
                     </div>
                     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"8px",padding:"10px"}}>
                       {list.map(p=>{
-                        const n=(axData[p.name]||[]).length;
+                        const its=axData[p.name]||[];
                         return (
                           <div key={p.name} draggable
                             onDragStart={()=>setDragKey({g,name:p.name})}
@@ -1307,7 +1382,7 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
                             onClick={()=>{ setView({name:p.name}); setDraft(null); }}
                             onMouseEnter={e=>{ e.currentTarget.style.background="#eef0ff"; e.currentTarget.style.borderColor=gc; }}
                             onMouseLeave={e=>{ e.currentTarget.style.background="#fff"; e.currentTarget.style.borderColor="#e6e9f1"; }}
-                            style={{display:"flex",alignItems:"center",gap:"10px",padding:"10px",border:"1px solid #e6e9f1",borderRadius:"8px",background:"#fff",cursor:"grab",transition:"all 0.12s",outline:(dragKey&&dragKey.g===g&&overKey===p.name)?"2px dashed #4f5ba6":"none",opacity:(dragKey&&dragKey.name===p.name)?0.4:1}}>
+                            style={{display:"flex",alignItems:"flex-start",gap:"10px",padding:"10px",border:"1px solid #e6e9f1",borderRadius:"8px",background:"#fff",cursor:"grab",transition:"all 0.12s",outline:(dragKey&&dragKey.g===g&&overKey===p.name)?"2px dashed #4f5ba6":"none",opacity:(dragKey&&dragKey.name===p.name)?0.4:1}}>
                             {PHOTOS[p.name]&&<img src={PHOTOS[p.name]} alt={p.name} style={{width:"40px",height:"50px",objectFit:"cover",borderRadius:"4px",border:"1px solid #dfe3ec",flexShrink:0}} />}
                             <div style={{minWidth:0,flex:1}}>
                               <div style={{display:"flex",alignItems:"center",gap:"5px",flexWrap:"wrap"}}>
@@ -1316,11 +1391,11 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
                                 {p.note&&<span style={{fontSize:"9px",fontWeight:"700",color:"#78716c",background:"#e7e5e4",padding:"0 5px",borderRadius:"8px"}}>{p.note}</span>}
                               </div>
                               <div style={{marginTop:"5px"}}>
-                                {n>0 ? (
-                                  (axData[p.name]||[]).slice(0,3).map((x,xi)=>(
+                                {its.length>0 ? (
+                                  its.slice(0,3).map((x,xi)=>(
                                     <div key={x.id} style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"2px"}}>
                                       <div style={{flex:1,minWidth:0,fontSize:"11px",color:"#334155",fontWeight:"600",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{xi+1}. {x.title}</div>
-                                      <span style={{flexShrink:0,width:"40px",textAlign:"right",fontSize:"11px",fontWeight:"800",color:gc}}>{Number(x.progress)||0}%</span>
+                                      <span style={{flexShrink:0,width:"40px",textAlign:"right",fontSize:"11px",fontWeight:"800",color:gc}}>{axProg(x)}%</span>
                                     </div>
                                   ))
                                 ) : <span style={{fontSize:"10px",fontWeight:"700",color:"#94a3b8",background:"#f1f5f9",padding:"1px 8px",borderRadius:"8px"}}>미작성</span>}
@@ -1336,8 +1411,8 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
             </>
           )}
 
-          {/* 2단계: 개인별 AX 과제 */}
-          {loaded&&view.name&&(
+          {/* 2단계: 개인별 과제 */}
+          {loaded&&view.name&&pInfo&&(
             <>
               <div style={{display:"flex",alignItems:"center",gap:"12px",marginBottom:"12px",padding:"10px 14px",background:"#fff",border:`1px solid ${color}60`,borderLeft:`5px solid ${color}`,borderRadius:"8px"}}>
                 {PHOTOS[view.name]&&<img src={PHOTOS[view.name]} alt={view.name} style={{width:"46px",height:"58px",objectFit:"cover",borderRadius:"5px",border:"1px solid #dfe3ec"}} />}
@@ -1355,15 +1430,17 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
                 <div style={{textAlign:"center",color:"#94a3b8",fontSize:"12px",padding:"40px 0",background:"#fff",border:"1px dashed #cbd5e1",borderRadius:"10px"}}>아직 작성된 AX 과제가 없습니다. "+ 과제 추가"로 작성해 주세요.</div>
               )}
 
-              {/* 신규 또는 수정 폼 */}
+              {/* 등록 · 수정 폼 */}
               {draft&&(
                 <div style={{background:"#f4f6fb",border:"1px solid #c7cdf0",borderRadius:"10px",padding:"14px",marginBottom:"12px"}}>
-                  <div style={{fontSize:"11px",fontWeight:"700",color:"#3b4468",marginBottom:"8px"}}>{items.some(x=>x.id===draft.id)?"✏️ AX 과제 수정":"📝 AX 과제 등록"}</div>
+                  <div style={{fontSize:"12px",fontWeight:"800",color:"#3b4468",marginBottom:"8px"}}>{items.some(x=>x.id===draft.id)?"✏️ AX 과제 수정":"📝 AX 과제 등록"}</div>
+
                   <div style={{marginBottom:"8px"}}>
                     <div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>과제명 *</div>
                     <input value={draft.title} onChange={e=>setDraft(p=>({...p,title:e.target.value}))} placeholder="예) 고객 불만 분석 기반 재발 방지 체계 구축" style={{...axInp,resize:"none"}} />
                   </div>
-                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"8px",marginBottom:"8px"}}>
+
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"8px"}}>
                     <div>
                       <div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>시작일</div>
                       <input type="date" value={draft.start||""} onChange={e=>setDraft(p=>({...p,start:e.target.value}))} style={axInp} />
@@ -1373,19 +1450,67 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
                       <input type="date" value={draft.due||""} onChange={e=>setDraft(p=>({...p,due:e.target.value}))} style={axInp} />
                     </div>
                     <div>
-                      <div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>진행률 (%)</div>
-                      <input type="number" min={0} max={100} value={draft.progress??0} onChange={e=>setDraft(p=>({...p,progress:Math.max(0,Math.min(100,Number(e.target.value)||0))}))} style={axInp} />
+                      <div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>진행률 (%){draftHasTasks&&" · 일정 실적 평균"}</div>
+                      <input type="number" min={0} max={100} disabled={draftHasTasks}
+                        value={draftHasTasks?axProg(draft):(draft.progress??0)}
+                        onChange={e=>setDraft(p=>({...p,progress:Math.max(0,Math.min(100,Number(e.target.value)||0))}))} style={{...axInp,background:draftHasTasks?"#f1f5f9":"#fff"}} />
                     </div>
                   </div>
+
+                  {/* 일정계획 (공정표) */}
+                  <div style={axSec}>📊 일정계획 (공정표) — 작업별 계획 기간과 실적(%)을 입력하세요</div>
+                  <div style={{display:"grid",gridTemplateColumns:"1.6fr 1fr 1fr 80px 28px",gap:"6px",fontSize:"10px",color:"#64748b",marginBottom:"4px"}}>
+                    <span>작업명</span><span>시작</span><span>종료</span><span>실적(%)</span><span></span>
+                  </div>
+                  {(draft.tasks||[]).map(t=>(
+                    <div key={t.id} style={{display:"grid",gridTemplateColumns:"1.6fr 1fr 1fr 80px 28px",gap:"6px",marginBottom:"6px",alignItems:"center"}}>
+                      <input value={t.name} placeholder="예) 현황 정리" onChange={e=>updTask(t.id,{name:e.target.value})} style={axInp} />
+                      <input type="date" value={t.start||""} onChange={e=>updTask(t.id,{start:e.target.value})} style={axInp} />
+                      <input type="date" value={t.end||""} onChange={e=>updTask(t.id,{end:e.target.value})} style={axInp} />
+                      <input type="number" min={0} max={100} value={t.actual??0} onChange={e=>updTask(t.id,{actual:Math.max(0,Math.min(100,Number(e.target.value)||0))})} style={axInp} />
+                      <button onClick={()=>delTask(t.id)} style={{background:"none",border:"none",color:"#c0703a",cursor:"pointer",fontSize:"13px"}}>✕</button>
+                    </div>
+                  ))}
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"8px"}}>
+                    <button onClick={addTask} disabled={(draft.tasks||[]).length>=AX_TASK_MAX}
+                      style={{padding:"4px 12px",background:"#fff",border:"1px dashed #94a3b8",borderRadius:"6px",fontSize:"11px",color:"#334155",cursor:"pointer",fontWeight:"600"}}>+ 작업 추가</button>
+                    <span style={{fontSize:"10px",color:"#94a3b8"}}>작업 {(draft.tasks||[]).length} / {AX_TASK_MAX}</span>
+                  </div>
+                  <AXGantt tasks={draft.tasks||[]} color={color} />
+
+                  {/* 추진경과 */}
+                  <div style={axSec}>📝 추진경과 — 날짜별로 기록하면 저장 시 공유됩니다</div>
+                  {(draft.log||[]).length>0&&(
+                    <div style={{background:"#fff",border:"1px solid #cbd5e1",borderRadius:"6px",maxHeight:"150px",overflowY:"auto",marginBottom:"6px"}}>
+                      {axLogSorted(draft).map(l=>(
+                        <div key={l.id} style={{display:"flex",gap:"8px",alignItems:"flex-start",padding:"5px 8px",borderBottom:"1px solid #eef2f2",fontSize:"11px"}}>
+                          <span style={{flexShrink:0,fontWeight:"700",color:"#3b4468",background:"#e3e7f5",padding:"0 6px",borderRadius:"6px",fontSize:"10px",lineHeight:"18px"}}>{l.date||"-"}</span>
+                          <span style={{flex:1,color:"#334155",lineHeight:"1.5",whiteSpace:"pre-line"}}>{l.text}</span>
+                          <button onClick={()=>delDraftLog(l.id)} style={{background:"none",border:"none",color:"#c0703a",cursor:"pointer",fontSize:"12px",padding:0}}>✕</button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div style={{display:"grid",gridTemplateColumns:"130px 1fr auto",gap:"6px"}}>
+                    <input type="date" value={dlogNew.date} onChange={e=>setDlogNew(n=>({...n,date:e.target.value}))} style={axInp} />
+                    <input value={dlogNew.text} placeholder="진행 내용을 입력하세요" onChange={e=>setDlogNew(n=>({...n,text:e.target.value}))}
+                      onKeyDown={e=>{ if(e.key==="Enter" && !e.nativeEvent.isComposing){ e.preventDefault(); addDraftLog(); } }} style={axInp} />
+                    <button onClick={addDraftLog} disabled={!dlogNew.text.trim()}
+                      style={{padding:"0 12px",background:dlogNew.text.trim()?"#3b4468":"#94a3b8",border:"none",borderRadius:"6px",fontSize:"11px",color:"#fff",fontWeight:"700",cursor:dlogNew.text.trim()?"pointer":"default"}}>추가</button>
+                  </div>
+
+                  {/* 세부 내용 */}
+                  <div style={axSec}>세부 내용</div>
                   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}}>
-                    {AX_FIELDS.map(f=>(
+                    {AX_DETAIL.map(f=>(
                       <div key={f.key} style={f.full?{gridColumn:"1 / -1"}:undefined}>
                         <div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>{f.label}</div>
-                        <textarea value={draft[f.key]} onChange={e=>setDraft(p=>({...p,[f.key]:e.target.value}))} rows={f.rows} placeholder={f.ph} style={axInp} />
+                        <textarea value={draft[f.key]||""} onChange={e=>setDraft(p=>({...p,[f.key]:e.target.value}))} rows={f.rows} placeholder={f.ph} style={axInp} />
                       </div>
                     ))}
                   </div>
-                  <div style={{display:"flex",justifyContent:"flex-end",gap:"6px",marginTop:"10px"}}>
+
+                  <div style={{display:"flex",justifyContent:"flex-end",gap:"6px",marginTop:"12px"}}>
                     {items.some(x=>x.id===draft.id)&&<button onClick={()=>removeItem(draft.id)} style={{marginRight:"auto",padding:"5px 14px",background:"#fff5f5",border:"1px solid #fecaca",borderRadius:"8px",fontSize:"11px",color:"#ef4444",cursor:"pointer",fontWeight:"700"}}>🗑 삭제</button>}
                     <button onClick={()=>setDraft(null)} style={{padding:"5px 14px",background:"#e2e8f0",border:"none",borderRadius:"8px",fontSize:"11px",color:"#475569",cursor:"pointer",fontWeight:"600"}}>취소</button>
                     <button onClick={saveDraft} disabled={!draft.title.trim()||saving} style={{padding:"5px 18px",background:draft.title.trim()&&!saving?color:"#94a3b8",border:"none",borderRadius:"8px",fontSize:"11px",color:"#fff",cursor:draft.title.trim()&&!saving?"pointer":"default",fontWeight:"700"}}>{saving?"저장 중...":"저장"}</button>
@@ -1393,16 +1518,47 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
                 </div>
               )}
 
-              {/* 작성된 과제 목록 */}
+              {/* 작성된 과제: 일정계획 → 추진경과 → 세부 내용 */}
               {items.map((it,idx)=>(
                 (draft&&draft.id===it.id) ? null : (
-                  <div key={it.id} style={{background:"#fff",border:"1px solid #e6e9f1",borderLeft:`5px solid ${color}`,borderRadius:"10px",padding:"14px 16px",marginBottom:"10px"}}>
-                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:"10px",marginBottom:"10px"}}>
-                      <div><div style={{fontSize:"14px",fontWeight:"800",color:"#111827",lineHeight:"1.4"}}><span style={{color,marginRight:"6px"}}>{idx+1}.</span>{it.title}</div><div style={{fontSize:"11px",color:"#475569",marginTop:"4px"}}>기간 {it.start||"-"} ~ {it.due||"-"}{axDday(it.due)&&<span style={{marginLeft:"8px",fontWeight:"800",color:axDday(it.due).startsWith("지연")?"#dc2626":"#b45309"}}>{axDday(it.due)}</span>}</div><div style={{display:"flex",alignItems:"center",gap:"8px",marginTop:"6px"}}><div style={{flex:1,height:"6px",background:"#e2e8f0",borderRadius:"4px",overflow:"hidden"}}><div style={{width:`${Number(it.progress)||0}%`,height:"100%",background:color}} /></div><span style={{fontSize:"11px",fontWeight:"800",color,minWidth:"36px",textAlign:"right"}}>{Number(it.progress)||0}%</span></div></div>
-                      <button onClick={()=>setDraft({...it})} style={{flexShrink:0,padding:"4px 12px",background:"#f1f5f9",border:"1px solid #cbd5e1",borderRadius:"6px",fontSize:"11px",color:"#334155",cursor:"pointer",fontWeight:"600"}}>수정</button>
+                  <div key={it.id} style={{background:"#fff",border:"1px solid #e6e9f1",borderLeft:`5px solid ${color}`,borderRadius:"10px",padding:"14px 16px",marginBottom:"12px"}}>
+                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:"10px"}}>
+                      <div style={{minWidth:0}}>
+                        <div style={{fontSize:"14px",fontWeight:"800",color:"#111827",lineHeight:"1.4"}}><span style={{color,marginRight:"6px"}}>{idx+1}.</span>{it.title}</div>
+                        <div style={{fontSize:"11px",color:"#475569",marginTop:"4px"}}>
+                          기간 {it.start||"-"} ~ {it.due||"-"}
+                          {axDday(it.due)&&<span style={{marginLeft:"8px",fontWeight:"800",color:axDday(it.due).startsWith("지연")?"#dc2626":"#b45309"}}>{axDday(it.due)}</span>}
+                        </div>
+                      </div>
+                      <div style={{display:"flex",alignItems:"center",gap:"10px",flexShrink:0}}>
+                        <span style={{fontSize:"18px",fontWeight:"800",color}}>{axProg(it)}%</span>
+                        <button onClick={()=>setDraft({...it,tasks:it.tasks||[],log:it.log||[]})} style={{padding:"4px 12px",background:"#f1f5f9",border:"1px solid #cbd5e1",borderRadius:"6px",fontSize:"11px",color:"#334155",cursor:"pointer",fontWeight:"600"}}>수정</button>
+                      </div>
                     </div>
+
+                    <div style={axSec}>📊 일정계획</div>
+                    <AXGantt tasks={it.tasks||[]} color={color} />
+
+                    <div style={axSec}>📝 추진경과</div>
+                    {axLogSorted(it).length===0&&<div style={{fontSize:"11px",color:"#94a3b8",padding:"4px 0"}}>아직 기록이 없습니다.</div>}
+                    {axLogSorted(it).map(l=>(
+                      <div key={l.id} style={{display:"flex",gap:"8px",alignItems:"flex-start",padding:"5px 0",borderBottom:"1px solid #f1f5f9",fontSize:"12px"}}>
+                        <span style={{flexShrink:0,fontWeight:"700",color:"#3b4468",background:"#e3e7f5",padding:"0 6px",borderRadius:"6px",fontSize:"10px",lineHeight:"18px"}}>{l.date||"-"}</span>
+                        <span style={{flex:1,color:"#334155",lineHeight:"1.5",whiteSpace:"pre-line"}}>{l.text}</span>
+                        <button onClick={()=>removeLog(it,l.id)} title="기록 삭제" style={{background:"none",border:"none",color:"#c0703a",cursor:"pointer",fontSize:"11px",padding:0}}>✕</button>
+                      </div>
+                    ))}
+                    <div style={{display:"grid",gridTemplateColumns:"130px 1fr auto",gap:"6px",marginTop:"8px"}}>
+                      <input type="date" value={qv(it.id).date} onChange={e=>setQv(it.id,{date:e.target.value})} style={axInp} />
+                      <input value={qv(it.id).text} placeholder="진행 내용을 기록하면 바로 공유됩니다 (Enter)" onChange={e=>setQv(it.id,{text:e.target.value})}
+                        onKeyDown={e=>{ if(e.key==="Enter" && !e.nativeEvent.isComposing){ e.preventDefault(); addQuickLog(it); } }} style={axInp} />
+                      <button onClick={()=>addQuickLog(it)} disabled={!qv(it.id).text.trim()}
+                        style={{padding:"0 12px",background:qv(it.id).text.trim()?color:"#94a3b8",border:"none",borderRadius:"6px",fontSize:"11px",color:"#fff",fontWeight:"700",cursor:qv(it.id).text.trim()?"pointer":"default"}}>기록</button>
+                    </div>
+
+                    <div style={axSec}>세부 내용</div>
                     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px 16px"}}>
-                      {AX_FIELDS.map(f=>(
+                      {AX_DETAIL.map(f=>(
                         <div key={f.key} style={{gridColumn:f.full?"1 / -1":"auto"}}>
                           <div style={{fontSize:"10px",fontWeight:"800",color:"#64748b",marginBottom:"2px"}}>{f.label}</div>
                           <div style={{fontSize:"12px",color:it[f.key]?"#334155":"#cbd5e1",lineHeight:"1.55",whiteSpace:"pre-line"}}>{it[f.key]||"-"}</div>
