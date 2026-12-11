@@ -1194,14 +1194,17 @@ const AX_MAX = 3;
 const AX_FIELDS = [
   {key:"asis",   label:"AS-IS (현재)",       ph:"현재 업무 방식과 문제점", rows:2},
   {key:"tobe",   label:"TO-BE (목표 방향)",   ph:"AX 적용 후 업무 방식", rows:2},
-  {key:"kpi",    label:"정량 목표",           ph:"예) VOC 불만율 1.6% 이하", rows:1},
+  {key:"kpi",    label:"정량적인 목표설정",           ph:"예) VOC 불만율 1.6% 이하", rows:1, full:true},
   {key:"plan",   label:"추진 현황 / 계획",    ph:"현재 진행 상황과 다음 단계", rows:2},
-  {key:"effect", label:"기대효과",            ph:"예) 분류·담당 확인 시간 단축", rows:2},
+  {key:"effect", label:"기대효과",            ph:"예) 분류·담당 확인 시간 30분 → 10분 (건당)", rows:2},
+  {key:"schedule", label:"일정 계획 (단계별)", ph:"예) 12/18 현황 정리 · 1월 시범 적용 · 2월 전사 확대", rows:3, full:true},
 ];
-const axBlank = () => ({id:`${Date.now()}-${Math.random().toString(36).slice(2,6)}`, title:"", asis:"", tobe:"", kpi:"", plan:"", effect:""});
+const axBlank = () => ({id:`${Date.now()}-${Math.random().toString(36).slice(2,6)}`, title:"", start:"", due:"", progress:0, asis:"", tobe:"", kpi:"", plan:"", effect:"", schedule:""});
+const axAvg = items => items&&items.length ? Math.round(items.reduce((a,x)=>a+(Number(x.progress)||0),0)/items.length) : 0;
+const axDday = d => { if(!d) return ""; const n=Math.round((new Date(d+"T00:00:00")-new Date(new Date().toISOString().slice(0,10)+"T00:00:00"))/86400000); return n<0?`지연 ${-n}일`:n===0?"D-Day":`D-${n}`; };
 const axInp = {width:"100%",padding:"6px 8px",border:"1px solid #cbd5e1",borderRadius:"6px",fontSize:"12px",color:"#1e293b",background:"#fff",boxSizing:"border-box",fontFamily:"inherit",outline:"none",resize:"vertical",lineHeight:"1.5"};
 
-function AXModal({ onClose }) {
+function AXModal({ onClose, orderMap={}, onOrder }) {
   // 조직도 기준 인원 목록 (공석 제외, 휴직자 포함 표시)
   const people = ORG_GROUP_KEYS.flatMap(g=>ORG_GROUPS[g].keys.flatMap(k=>ORG27[k].roster.filter(r=>!r.vacant).map(r=>({name:r.name, role:r.role, note:r.note, g, pk:k}))));
   const [axData, setAxData] = useState({});
@@ -1209,6 +1212,17 @@ function AXModal({ onClose }) {
   const [view, setView]     = useState({name:null});   // name이 없으면 조직도
   const [draft, setDraft]   = useState(null);
   const [saving, setSaving] = useState(false);
+  const [dragKey, setDragKey] = useState(null);
+  const [overKey, setOverKey] = useState(null);
+  const dropOn = (g, targetName) => {
+    if(!dragKey || dragKey.g!==g || dragKey.name===targetName || !onOrder){ setDragKey(null); setOverKey(null); return; }
+    const ids = groupRosterOrdered(g, orderMap).map(x=>x._id);
+    const from = ids.indexOf(dragKey.name), to = ids.indexOf(targetName);
+    if(from<0 || to<0){ setDragKey(null); setOverKey(null); return; }
+    ids.splice(from,1); ids.splice(to,0,dragKey.name);
+    onOrder(g, ids);
+    setDragKey(null); setOverKey(null);
+  };
 
   useEffect(()=>{
     let alive=true;
@@ -1270,10 +1284,10 @@ function AXModal({ onClose }) {
           {/* 1단계: 조직도 */}
           {loaded&&!view.name&&(
             <>
-              <div style={{fontSize:"12px",color:"#475569",marginBottom:"12px"}}>작성 완료 <b style={{color:"#1f2540"}}>{doneCnt}</b> / {people.length}명 · 이름을 클릭하면 개인별 AX 과제를 볼 수 있습니다</div>
+              <div style={{fontSize:"12px",color:"#475569",marginBottom:"12px"}}>작성 완료 <b style={{color:"#1f2540"}}>{doneCnt}</b> / {people.length}명 · 카드를 드래그해 순서를 바꿀 수 있고, 이름을 클릭하면 개인별 AX 과제를 볼 수 있습니다</div>
               {ORG_GROUP_KEYS.map(g=>{
                 const gc=groupColor(g);
-                const list=people.filter(p=>p.g===g);
+                const list=groupRosterOrdered(g, orderMap).filter(r=>!r.vacant).map(r=>({name:r.name, role:r.role, note:r.note, g, pk:r._pk}));
                 return (
                   <div key={g} style={{marginBottom:"16px",background:"#fff",border:`1px solid ${gc}80`,borderTop:`4px solid ${gc}`,borderRadius:"10px",overflow:"hidden"}}>
                     <div style={{background:gc+"18",padding:"8px 14px",display:"flex",alignItems:"baseline",gap:"8px"}}>
@@ -1284,10 +1298,16 @@ function AXModal({ onClose }) {
                       {list.map(p=>{
                         const n=(axData[p.name]||[]).length;
                         return (
-                          <div key={p.name} onClick={()=>{ setView({name:p.name}); setDraft(null); }}
+                          <div key={p.name} draggable
+                            onDragStart={()=>setDragKey({g,name:p.name})}
+                            onDragEnd={()=>{ setDragKey(null); setOverKey(null); }}
+                            onDragOver={e=>{ e.preventDefault(); if(dragKey&&dragKey.g===g&&overKey!==p.name) setOverKey(p.name); }}
+                            onDragLeave={()=>{ if(overKey===p.name) setOverKey(null); }}
+                            onDrop={e=>{ e.preventDefault(); dropOn(g,p.name); }}
+                            onClick={()=>{ setView({name:p.name}); setDraft(null); }}
                             onMouseEnter={e=>{ e.currentTarget.style.background="#eef0ff"; e.currentTarget.style.borderColor=gc; }}
                             onMouseLeave={e=>{ e.currentTarget.style.background="#fff"; e.currentTarget.style.borderColor="#e6e9f1"; }}
-                            style={{display:"flex",alignItems:"center",gap:"10px",padding:"10px",border:"1px solid #e6e9f1",borderRadius:"8px",background:"#fff",cursor:"pointer",transition:"all 0.12s"}}>
+                            style={{display:"flex",alignItems:"center",gap:"10px",padding:"10px",border:"1px solid #e6e9f1",borderRadius:"8px",background:"#fff",cursor:"grab",transition:"all 0.12s",outline:(dragKey&&dragKey.g===g&&overKey===p.name)?"2px dashed #4f5ba6":"none",opacity:(dragKey&&dragKey.name===p.name)?0.4:1}}>
                             {PHOTOS[p.name]&&<img src={PHOTOS[p.name]} alt={p.name} style={{width:"40px",height:"50px",objectFit:"cover",borderRadius:"4px",border:"1px solid #dfe3ec",flexShrink:0}} />}
                             <div style={{minWidth:0,flex:1}}>
                               <div style={{display:"flex",alignItems:"center",gap:"5px",flexWrap:"wrap"}}>
@@ -1295,10 +1315,18 @@ function AXModal({ onClose }) {
                                 {p.role&&<span style={{fontSize:"9px",fontWeight:"700",color:gc,background:gc+"18",border:`1px solid ${gc}50`,padding:"0 5px",borderRadius:"8px"}}>{p.role}</span>}
                                 {p.note&&<span style={{fontSize:"9px",fontWeight:"700",color:"#78716c",background:"#e7e5e4",padding:"0 5px",borderRadius:"8px"}}>{p.note}</span>}
                               </div>
-                              <div style={{marginTop:"4px"}}>
-                                {n>0
-                                  ? <span style={{fontSize:"10px",fontWeight:"800",color:"#fff",background:gc,padding:"1px 8px",borderRadius:"8px"}}>AX {n}건</span>
-                                  : <span style={{fontSize:"10px",fontWeight:"700",color:"#94a3b8",background:"#f1f5f9",padding:"1px 8px",borderRadius:"8px"}}>미작성</span>}
+                              <div style={{marginTop:"5px"}}>
+                                {n>0 ? (
+                                  <>
+                                    {(axData[p.name]||[]).slice(0,3).map((x,xi)=>(
+                                      <div key={x.id} style={{fontSize:"11px",color:"#334155",fontWeight:"600",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{xi+1}. {x.title}</div>
+                                    ))}
+                                    <div style={{display:"flex",alignItems:"center",gap:"6px",marginTop:"4px"}}>
+                                      <div style={{flex:1,height:"6px",background:"#e2e8f0",borderRadius:"4px",overflow:"hidden"}}><div style={{width:`${axAvg(axData[p.name])}%`,height:"100%",background:gc}} /></div>
+                                      <span style={{fontSize:"10px",fontWeight:"800",color:gc,minWidth:"34px",textAlign:"right"}}>{axAvg(axData[p.name])}%</span>
+                                    </div>
+                                  </>
+                                ) : <span style={{fontSize:"10px",fontWeight:"700",color:"#94a3b8",background:"#f1f5f9",padding:"1px 8px",borderRadius:"8px"}}>미작성</span>}
                               </div>
                             </div>
                           </div>
@@ -1318,7 +1346,7 @@ function AXModal({ onClose }) {
                 {PHOTOS[view.name]&&<img src={PHOTOS[view.name]} alt={view.name} style={{width:"46px",height:"58px",objectFit:"cover",borderRadius:"5px",border:"1px solid #dfe3ec"}} />}
                 <div style={{flex:1}}>
                   <div style={{fontSize:"15px",fontWeight:"800",color:"#1b1f4b"}}>{view.name} {pInfo.role&&<span style={{fontSize:"11px",color,fontWeight:"700"}}>· {pInfo.role}</span>}</div>
-                  <div style={{fontSize:"11px",color:"#64748b",marginTop:"2px"}}>{pInfo.g} 파트 · 작성 {items.length} / {AX_MAX}건</div>
+                  <div style={{fontSize:"11px",color:"#64748b",marginTop:"2px"}}>{pInfo.g} 파트 · 작성 {items.length} / {AX_MAX}건{items.length>0&&` · 평균 진행률 ${axAvg(items)}%`}</div>
                 </div>
                 <button onClick={()=>setDraft(axBlank())} disabled={items.length>=AX_MAX||!!draft}
                   style={{padding:"7px 14px",background:items.length>=AX_MAX||draft?"#cbd5e1":color,border:"none",borderRadius:"8px",fontSize:"12px",color:"#fff",fontWeight:"700",cursor:items.length>=AX_MAX||draft?"default":"pointer"}}>
@@ -1338,9 +1366,23 @@ function AXModal({ onClose }) {
                     <div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>과제명 *</div>
                     <input value={draft.title} onChange={e=>setDraft(p=>({...p,title:e.target.value}))} placeholder="예) 고객 불만 분석 기반 재발 방지 체계 구축" style={{...axInp,resize:"none"}} />
                   </div>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"8px",marginBottom:"8px"}}>
+                    <div>
+                      <div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>시작일</div>
+                      <input type="date" value={draft.start||""} onChange={e=>setDraft(p=>({...p,start:e.target.value}))} style={axInp} />
+                    </div>
+                    <div>
+                      <div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>완료 목표일</div>
+                      <input type="date" value={draft.due||""} onChange={e=>setDraft(p=>({...p,due:e.target.value}))} style={axInp} />
+                    </div>
+                    <div>
+                      <div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>진행률 (%)</div>
+                      <input type="number" min={0} max={100} value={draft.progress??0} onChange={e=>setDraft(p=>({...p,progress:Math.max(0,Math.min(100,Number(e.target.value)||0))}))} style={axInp} />
+                    </div>
+                  </div>
                   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}}>
                     {AX_FIELDS.map(f=>(
-                      <div key={f.key}>
+                      <div key={f.key} style={f.full?{gridColumn:"1 / -1"}:undefined}>
                         <div style={{fontSize:"10px",color:"#64748b",marginBottom:"2px"}}>{f.label}</div>
                         <textarea value={draft[f.key]} onChange={e=>setDraft(p=>({...p,[f.key]:e.target.value}))} rows={f.rows} placeholder={f.ph} style={axInp} />
                       </div>
@@ -1359,12 +1401,12 @@ function AXModal({ onClose }) {
                 (draft&&draft.id===it.id) ? null : (
                   <div key={it.id} style={{background:"#fff",border:"1px solid #e6e9f1",borderLeft:`5px solid ${color}`,borderRadius:"10px",padding:"14px 16px",marginBottom:"10px"}}>
                     <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:"10px",marginBottom:"10px"}}>
-                      <div style={{fontSize:"14px",fontWeight:"800",color:"#111827",lineHeight:"1.4"}}><span style={{color,marginRight:"6px"}}>{idx+1}.</span>{it.title}</div>
+                      <div><div style={{fontSize:"14px",fontWeight:"800",color:"#111827",lineHeight:"1.4"}}><span style={{color,marginRight:"6px"}}>{idx+1}.</span>{it.title}</div><div style={{fontSize:"11px",color:"#475569",marginTop:"4px"}}>기간 {it.start||"-"} ~ {it.due||"-"}{axDday(it.due)&&<span style={{marginLeft:"8px",fontWeight:"800",color:axDday(it.due).startsWith("지연")?"#dc2626":"#b45309"}}>{axDday(it.due)}</span>}</div><div style={{display:"flex",alignItems:"center",gap:"8px",marginTop:"6px"}}><div style={{flex:1,height:"6px",background:"#e2e8f0",borderRadius:"4px",overflow:"hidden"}}><div style={{width:`${Number(it.progress)||0}%`,height:"100%",background:color}} /></div><span style={{fontSize:"11px",fontWeight:"800",color,minWidth:"36px",textAlign:"right"}}>{Number(it.progress)||0}%</span></div></div>
                       <button onClick={()=>setDraft({...it})} style={{flexShrink:0,padding:"4px 12px",background:"#f1f5f9",border:"1px solid #cbd5e1",borderRadius:"6px",fontSize:"11px",color:"#334155",cursor:"pointer",fontWeight:"600"}}>수정</button>
                     </div>
                     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px 16px"}}>
                       {AX_FIELDS.map(f=>(
-                        <div key={f.key} style={{gridColumn:f.key==="kpi"?"1 / -1":"auto"}}>
+                        <div key={f.key} style={{gridColumn:f.full?"1 / -1":"auto"}}>
                           <div style={{fontSize:"10px",fontWeight:"800",color:"#64748b",marginBottom:"2px"}}>{f.label}</div>
                           <div style={{fontSize:"12px",color:it[f.key]?"#334155":"#cbd5e1",lineHeight:"1.55",whiteSpace:"pre-line"}}>{it[f.key]||"-"}</div>
                         </div>
@@ -2491,7 +2533,7 @@ export default function App() {
               {cat} 목표{cnt>0&&<span style={{background:"rgba(255,255,255,0.28)",color:"#fff",fontSize:"10px",fontWeight:"800",padding:"1px 6px",borderRadius:"9px"}}>{cnt}</span>}
             </button>; })}
           <div style={{width:"1px",height:"20px",background:"rgba(255,255,255,0.25)"}} />
-          <button onClick={()=>setShowAX(true)} style={{padding:"4px 10px",background:"rgba(255,255,255,0.12)",border:"1px solid rgba(255,255,255,0.3)",borderRadius:"10px",color:"#fff",fontSize:"12px",fontWeight:"700",cursor:"pointer"}}>📑 AX 전환과제</button>
+          <button onClick={()=>setShowAX(true)} style={{padding:"4px 12px",background:"linear-gradient(135deg,#facc15,#f59e0b)",border:"1px solid #fde68a",borderRadius:"10px",color:"#1f2540",fontSize:"12px",fontWeight:"800",cursor:"pointer",boxShadow:"0 0 0 2px rgba(250,204,21,0.35), 0 2px 8px rgba(245,158,11,0.45)"}}>📑 AX 전환과제</button>
           <button onClick={()=>setShowAIWork(true)} style={{padding:"4px 10px",background:"rgba(255,255,255,0.12)",border:"1px solid rgba(255,255,255,0.3)",borderRadius:"10px",color:"#fff",fontSize:"12px",fontWeight:"700",cursor:"pointer"}}>🤖 AI업무전환</button>
           <button onClick={()=>setShowNotice(true)} style={{padding:"4px 10px",background:"rgba(255,255,255,0.08)",border:"1px solid rgba(255,255,255,0.22)",borderRadius:"10px",color:"#fff",fontSize:"12px",cursor:"pointer"}}>📢 공지</button>
           <button onClick={()=>setShowLabs(true)} style={{padding:"4px 12px",background:"rgba(255,255,255,0.12)",border:"1px solid rgba(255,255,255,0.3)",borderRadius:"10px",color:"#fff",fontSize:"11px",fontWeight:"700",cursor:"pointer"}}>🧪 LABS</button>
@@ -2670,7 +2712,7 @@ export default function App() {
       )}
       {showNotice&&<NoticeModal onClose={()=>setShowNotice(false)} />}
       {showAIWork&&<AIWorkModal onClose={()=>setShowAIWork(false)} />}
-      {showAX&&<AXModal onClose={()=>setShowAX(false)} />}
+      {showAX&&<AXModal onClose={()=>setShowAX(false)} orderMap={orderMap} onOrder={onOrder} />}
       {showLabs&&<LabsModal onClose={()=>setShowLabs(false)} />}
       {showSummary&&<SummaryModal allData={allData} defs={goalDefs} onClose={()=>setShowSummary(false)} />}
       {resultModal&&<ResultModal cat={resultModal.cat} initialGroup={resultModal.initialGroup} groups={defsToGroups(goalDefs,resultModal.cat)} onManage={()=>setGoalModal(resultModal.cat)} allData={allData} onClose={()=>setResultModal(null)} />}
