@@ -1851,13 +1851,30 @@ function TrendModal({ trend, allData, onClose }) {
 
 // ── Dashboard ──────────────────────────────────────────────────
 // 대시보드 타일: 팀 목표달성률 · 전략 · 업무 + 빈 칸 2개 (총 5칸, 드래그로 위치 변경, 추후 위젯 자리)
-const DASH_DEFAULT_ORDER = ["team","strategy","work","empty1","empty2"];
+const DASH_DEFAULT_ORDER = ["team","strategy","work","ax","notice"];
 const DASH_TILE_H = "250px";
 const dashTileBox = {height:DASH_TILE_H,minWidth:0,boxSizing:"border-box",background:"#fff",border:"1px solid #e3e6ee",borderRadius:"8px",padding:"10px 12px",display:"flex",flexDirection:"column",overflow:"hidden"};
-function Dashboard({ allData, allWork, onNavigate, defs=[], onManage, orderMap={}, onOrder }) {
+function Dashboard({ allData, allWork, onNavigate, defs=[], onManage, orderMap={}, onOrder, refreshKey=0, onOpenAX, onOpenNotice }) {
   const [dashOrder, setDashOrder] = useState(DASH_DEFAULT_ORDER);
   const [dashDrag, setDashDrag]   = useState(null);
   const [dashOver, setDashOver]   = useState(null);
+  const [axAll, setAxAll]         = useState({});
+  const [noticeText, setNoticeText] = useState("");
+  const axPeople = ORG_GROUP_KEYS.flatMap(g=>ORG_GROUPS[g].keys.flatMap(k=>ORG27[k].roster.filter(r=>!r.vacant).map(r=>({name:r.name, g}))));
+  useEffect(()=>{
+    let alive=true;
+    Promise.all(axPeople.map(p=>dbGet(AX_COL,p.name))).then(res=>{
+      if(!alive) return;
+      const m={}; axPeople.forEach((p,i)=>{ m[p.name]=res[i]?.items||[]; });
+      setAxAll(m);
+    });
+    return ()=>{ alive=false; };
+  },[refreshKey]);
+  useEffect(()=>{
+    let alive=true;
+    dbGet('notice','main').then(d=>{ if(alive) setNoticeText(d?.text||""); });
+    return ()=>{ alive=false; };
+  },[refreshKey]);
   useEffect(()=>{
     let alive=true;
     dbGet('settings','dashTiles2027').then(d=>{
@@ -1920,6 +1937,37 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage, orderMap={
           <div style={{flex:1,minHeight:0,overflowY:"auto"}}>
             {WORK_ITEMS.length===0&&emptyGoalBox("업무")}
             {WORK_ITEMS.map((item,i)=><ItemBar key={i} item={item} cat="업무" idx={i} isLast={i===WORK_ITEMS.length-1} />)}
+          </div>
+        </div>
+      );
+    } else if(id==="ax"){
+      const axRate = p => axAvg(axAll[p.name]||[]);
+      const axTeam = axPeople.length ? Math.round(axPeople.reduce((a,p)=>a+axRate(p),0)/axPeople.length) : 0;
+      const axWritten = axPeople.filter(p=>(axAll[p.name]||[]).length>0).length;
+      inner = (
+        <div onClick={()=>onOpenAX&&onOpenAX()} title="클릭하면 AX 전환과제를 볼 수 있습니다" style={{...dashTileBox,cursor:"pointer",color:"#1f2540",borderTop:"3px solid #f59e0b"}}>
+          <div style={{fontSize:"10px",color:"#4b5563"}}>AX 전환과제 달성률</div>
+          <div style={{fontSize:"34px",fontWeight:"900",lineHeight:1.1,margin:"2px 0"}}>{axTeam}<span style={{fontSize:"14px"}}>%</span></div>
+          <div style={{fontSize:"10px",color:"#4b5563"}}>총 {axPeople.length}명 · 작성 {axWritten}명 <span style={{color:"#b45309",fontWeight:"700"}}>· 과제 보기 ›</span></div>
+          <div style={{display:"flex",flexDirection:"column",gap:"5px",marginTop:"auto"}}>
+            {ORG_GROUP_KEYS.map(k=>{ const pm=axPeople.filter(p=>p.g===k); const av=pm.length?Math.round(pm.reduce((x,p)=>x+axRate(p),0)/pm.length):0; return (
+              <div key={k} style={{display:"flex",alignItems:"center",gap:"6px",fontSize:"10px"}}>
+                <span style={{width:"34px",fontWeight:"700",color:"#4b5563"}}>{k}</span>
+                <div style={{flex:1,height:"4px",background:"#f3f4f8",borderRadius:"2px",overflow:"hidden"}}><div style={{height:"100%",width:`${Math.min(av,100)}%`,background:"#f59e0b",borderRadius:"2px"}} /></div>
+                <span style={{width:"30px",textAlign:"right",fontWeight:"800"}}>{av}%</span>
+              </div>); })}
+          </div>
+        </div>
+      );
+    } else if(id==="notice"){
+      inner = (
+        <div onClick={()=>onOpenNotice&&onOpenNotice()} title="클릭하면 공지사항을 보고 수정할 수 있습니다" style={{...dashTileBox,cursor:"pointer",borderTop:"3px solid #b45309"}}>
+          <div style={{fontSize:"9px",fontWeight:"700",color:"#92400e",marginBottom:"6px",display:"flex",alignItems:"center",gap:"5px",flexShrink:0}}>
+            📢 공지사항
+            <span style={{marginLeft:"auto",fontSize:"9px",color:"#b45309",fontWeight:"700"}}>수정 ›</span>
+          </div>
+          <div style={{flex:1,minHeight:0,overflowY:"auto",fontSize:"12px",color:"#1b1f4b",lineHeight:1.7,whiteSpace:"pre-line"}}>
+            {noticeText.trim()||<span style={{color:"#d3d8e5",fontSize:"11px"}}>등록된 공지사항이 없습니다.</span>}
           </div>
         </div>
       );
@@ -2619,6 +2667,7 @@ export default function App() {
   const [showNotice, setShowNotice] = useState(false);
   const [showAIWork, setShowAIWork] = useState(false);
   const [showAX, setShowAX] = useState(false);
+  const [dashVer, setDashVer] = useState(0);
   const [showSummary, setShowSummary] = useState(false);
   const [showLabs, setShowLabs] = useState(false);
   const [resultModal, setResultModal] = useState(null);
@@ -2758,7 +2807,7 @@ export default function App() {
       {/* 콘텐츠 */}
       <div style={{flex:1,overflow:"hidden",display:"flex"}}>
         {activeTab==="dashboard"
-          ? <div style={{flex:1,overflow:"hidden",display:"flex"}}><Dashboard allData={allData} allWork={allWork} defs={goalDefs} onManage={setGoalModal} orderMap={orderMap} onOrder={onOrder} onNavigate={(p,mi)=>{ setActiveTab("detail"); setActivePart(p); setActiveMember(mi??0); }} /></div>
+          ? <div style={{flex:1,overflow:"hidden",display:"flex"}}><Dashboard allData={allData} allWork={allWork} defs={goalDefs} onManage={setGoalModal} orderMap={orderMap} onOrder={onOrder} refreshKey={dashVer} onOpenAX={()=>setShowAX(true)} onOpenNotice={()=>setShowNotice(true)} onNavigate={(p,mi)=>{ setActiveTab("detail"); setActivePart(p); setActiveMember(mi??0); }} /></div>
           : <>
               {/* 팀원 사이드바 */}
               <div style={{width:"160px",minWidth:"160px",background:"#f3f4f8",borderRight:"1px solid #e3e6ee",overflowY:"auto"}}>
@@ -2921,9 +2970,9 @@ export default function App() {
           </div>
         </div>
       )}
-      {showNotice&&<NoticeModal onClose={()=>setShowNotice(false)} />}
+      {showNotice&&<NoticeModal onClose={()=>{ setShowNotice(false); setDashVer(v=>v+1); }} />}
       {showAIWork&&<AIWorkModal onClose={()=>setShowAIWork(false)} />}
-      {showAX&&<AXModal onClose={()=>setShowAX(false)} orderMap={orderMap} onOrder={onOrder} />}
+      {showAX&&<AXModal onClose={()=>{ setShowAX(false); setDashVer(v=>v+1); }} orderMap={orderMap} onOrder={onOrder} />}
       {showLabs&&<LabsModal onClose={()=>setShowLabs(false)} />}
       {showSummary&&<SummaryModal allData={allData} defs={goalDefs} onClose={()=>setShowSummary(false)} />}
       {resultModal&&<ResultModal cat={resultModal.cat} initialGroup={resultModal.initialGroup} groups={defsToGroups(goalDefs,resultModal.cat)} onManage={()=>setGoalModal(resultModal.cat)} allData={allData} onClose={()=>setResultModal(null)} />}
