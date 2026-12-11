@@ -1189,8 +1189,6 @@ function AIWorkModal({ onClose }) {
 }
 
 // ── AX 전환과제: 조직도 → 개인 클릭 → 과제 (일정 공정표 · 추진경과 공유) ──────────
-// 대시보드 위젯 슬롯: 항목을 추가하면 빈 칸이 해당 위젯으로 채워질 자리 (현재 빈 칸 2개)
-const DASH_WIDGET_SLOTS = [{id:"w1"},{id:"w2"}];
 const AX_COL = 'ax2027';
 const AX_MAX = 3;
 const AX_TASK_MAX = 12;
@@ -1852,7 +1850,98 @@ function TrendModal({ trend, allData, onClose }) {
 }
 
 // ── Dashboard ──────────────────────────────────────────────────
+// 대시보드 타일: 팀 목표달성률 · 전략 · 업무 + 빈 칸 2개 (총 5칸, 드래그로 위치 변경, 추후 위젯 자리)
+const DASH_DEFAULT_ORDER = ["team","strategy","work","empty1","empty2"];
+const DASH_TILE_H = "250px";
+const dashTileBox = {height:DASH_TILE_H,minWidth:0,boxSizing:"border-box",background:"#fff",border:"1px solid #e3e6ee",borderRadius:"8px",padding:"10px 12px",display:"flex",flexDirection:"column",overflow:"hidden"};
 function Dashboard({ allData, allWork, onNavigate, defs=[], onManage, orderMap={}, onOrder }) {
+  const [dashOrder, setDashOrder] = useState(DASH_DEFAULT_ORDER);
+  const [dashDrag, setDashDrag]   = useState(null);
+  const [dashOver, setDashOver]   = useState(null);
+  useEffect(()=>{
+    let alive=true;
+    dbGet('settings','dashTiles2027').then(d=>{
+      if(!alive || !d || !Array.isArray(d.order)) return;
+      const ok = d.order.filter(id=>DASH_DEFAULT_ORDER.includes(id));
+      const miss = DASH_DEFAULT_ORDER.filter(id=>!ok.includes(id));
+      setDashOrder([...ok, ...miss]);
+    });
+    return ()=>{ alive=false; };
+  },[]);
+  const moveDashTile = (fromId, toId) => {
+    const arr=[...dashOrder];
+    const from=arr.indexOf(fromId), to=arr.indexOf(toId);
+    if(from<0 || to<0 || from===to) return;
+    arr.splice(from,1); arr.splice(to,0,fromId);
+    setDashOrder(arr);
+    dbSet('settings','dashTiles2027',{order:arr});
+  };
+  const renderDashTile = (id) => {
+    let inner;
+    if(id==="team"){
+      inner = (
+        <div onClick={()=>setTrendOpen(true)} title="클릭하면 달성률 추이를 볼 수 있습니다" style={{...dashTileBox,cursor:"pointer",color:"#1f2540"}}>
+          <div style={{fontSize:"10px",color:"#4b5563"}}>팀 목표달성률</div>
+          <div style={{fontSize:"34px",fontWeight:"900",lineHeight:1.1,margin:"2px 0"}}>{(()=>{ const act=partKeys.flatMap(k=>allData[k].filter(isActiveMember)); return act.length?Math.round(act.reduce((x,m)=>x+calcRate(m.goals),0)/act.length):0; })()}<span style={{fontSize:"14px"}}>%</span></div>
+          <div style={{fontSize:"10px",color:"#4b5563"}}>총 {partKeys.reduce((x,k)=>x+allData[k].filter(isActiveMember).length,0)}명 <span style={{color:"#4f5ba6",fontWeight:"700"}}>· 추이 보기 ›</span></div>
+          <TrendSpark values={teamSeries} />
+          <div style={{display:"flex",flexDirection:"column",gap:"5px",marginTop:"auto"}}>
+            {ORG_GROUP_KEYS.map(k=>{ const pm=ORG_GROUPS[k].keys.flatMap(kk=>allData[kk].filter(isActiveMember)); const av=pm.length?Math.round(pm.reduce((x,m)=>x+calcRate(m.goals),0)/pm.length):0; return (
+              <div key={k} style={{display:"flex",alignItems:"center",gap:"6px",fontSize:"10px"}}>
+                <span style={{width:"34px",fontWeight:"700",color:"#4b5563"}}>{k}</span>
+                <div style={{flex:1,height:"4px",background:"#f3f4f8",borderRadius:"2px",overflow:"hidden"}}><div style={{height:"100%",width:`${Math.min(av,100)}%`,background:"#4f5ba6",borderRadius:"2px"}} /></div>
+                <span style={{width:"30px",textAlign:"right",fontWeight:"800"}}>{av}%</span>
+              </div>); })}
+          </div>
+        </div>
+      );
+    } else if(id==="strategy"){
+      inner = (
+        <div style={{...dashTileBox,borderTop:"3px solid #5b7db5"}}>
+          <div style={{fontSize:"9px",fontWeight:"700",color:"#3f5c94",marginBottom:"6px",display:"flex",alignItems:"center",gap:"5px",flexShrink:0}}>
+            <span style={{width:"8px",height:"8px",borderRadius:"2px",background:"#5b7db5",display:"inline-block"}} />
+            전략 목표 진행현황
+            <button onClick={()=>onManage&&onManage("전략")} style={{marginLeft:"auto",padding:"1px 9px",background:"#f1f5fb",border:"1px solid #cbd5ea",borderRadius:"8px",fontSize:"9px",color:"#3f5c94",cursor:"pointer",fontWeight:"700"}}>⚙ 목표 관리</button>
+          </div>
+          <div style={{flex:1,minHeight:0,overflowY:"auto"}}>
+            {STRATEGY_ITEMS.length===0&&emptyGoalBox("전략")}
+            {STRATEGY_ITEMS.map((item,i)=><ItemBar key={i} item={item} cat="전략" idx={i} isLast={i===STRATEGY_ITEMS.length-1} />)}
+          </div>
+        </div>
+      );
+    } else if(id==="work"){
+      inner = (
+        <div style={{...dashTileBox,borderTop:"3px solid #5a9a7a"}}>
+          <div style={{fontSize:"9px",fontWeight:"700",color:"#2f6b4f",marginBottom:"6px",display:"flex",alignItems:"center",gap:"5px",flexShrink:0}}>
+            <span style={{width:"8px",height:"8px",borderRadius:"2px",background:"#5a9a7a",display:"inline-block"}} />
+            업무 목표 진행현황
+            <button onClick={()=>onManage&&onManage("업무")} style={{marginLeft:"auto",padding:"1px 9px",background:"#f1f7f3",border:"1px solid #c9e0d3",borderRadius:"8px",fontSize:"9px",color:"#2f6b4f",cursor:"pointer",fontWeight:"700"}}>⚙ 목표 관리</button>
+          </div>
+          <div style={{flex:1,minHeight:0,overflowY:"auto"}}>
+            {WORK_ITEMS.length===0&&emptyGoalBox("업무")}
+            {WORK_ITEMS.map((item,i)=><ItemBar key={i} item={item} cat="업무" idx={i} isLast={i===WORK_ITEMS.length-1} />)}
+          </div>
+        </div>
+      );
+    } else {
+      inner = (
+        <div style={{...dashTileBox,border:"1.5px dashed #cbd5e1",background:"#fafbfd",alignItems:"center",justifyContent:"center",color:"#94a3b8",fontSize:"11px"}}>빈 칸 · 추후 위젯 추가</div>
+      );
+    }
+    const isOver = dashOver===id && dashDrag && dashDrag!==id;
+    return (
+      <div key={id} draggable
+        onDragStart={()=>setDashDrag(id)}
+        onDragEnd={()=>{ setDashDrag(null); setDashOver(null); }}
+        onDragOver={e=>{ e.preventDefault(); if(dashDrag && dashDrag!==id && dashOver!==id) setDashOver(id); }}
+        onDragLeave={()=>{ if(dashOver===id) setDashOver(null); }}
+        onDrop={e=>{ e.preventDefault(); if(dashDrag) moveDashTile(dashDrag,id); setDashDrag(null); setDashOver(null); }}
+        style={{minWidth:0,cursor:"grab",borderRadius:"8px",outline:isOver?"2px dashed #4f5ba6":"none",outlineOffset:"2px",opacity:dashDrag===id?0.4:1,transition:"opacity 0.15s"}}>
+        {inner}
+      </div>
+    );
+  };
+
   const partKeys = Object.keys(MEMBERS);
   const rc = r=>r>=80?"#4a7c59":r>=50?"#b8860b":"#c0703a";
   const leftRef = useRef(null);
@@ -2070,61 +2159,17 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage, orderMap={
   return (
     <div style={{width:"100%",height:"100%",overflowY:"auto",display:"flex",flexDirection:"column",background:"#f8f9fc",boxSizing:"border-box"}}>
 
-      {/* ── 섹션 1: 2026년 품질팀 목표 진행현황 ── */}
+      {/* ── 섹션 1: 목표 타일 5칸 (팀 목표달성률 · 전략 · 업무 · 빈 칸 2개 / 드래그로 위치 변경) ── */}
       <div style={{padding:"8px 16px 4px",flexShrink:0}}>
-       <div style={{display:"flex",gap:"10px",alignItems:"stretch",height:"250px"}}>
-        <div onClick={()=>setTrendOpen(true)} title="클릭하면 달성률 추이를 볼 수 있습니다" style={{cursor:"pointer",width:"230px",flexShrink:0,background:"#fff",border:"1px solid #e3e6ee",boxShadow:"0 1px 2px rgba(20,25,50,0.04)",borderRadius:"8px",padding:"10px 14px",color:"#1f2540",display:"flex",flexDirection:"column",boxSizing:"border-box"}}>
-          <div style={{fontSize:"10px",color:"#4b5563"}}>팀 목표달성률</div>
-          <div style={{fontSize:"34px",fontWeight:"900",lineHeight:1.1,margin:"2px 0"}}>{(()=>{ const act=partKeys.flatMap(k=>allData[k].filter(isActiveMember)); return act.length?Math.round(act.reduce((x,m)=>x+calcRate(m.goals),0)/act.length):0; })()}<span style={{fontSize:"14px"}}>%</span></div>
-          <div style={{fontSize:"10px",color:"#4b5563"}}>총 {partKeys.reduce((x,k)=>x+allData[k].filter(isActiveMember).length,0)}명 <span style={{color:"#4f5ba6",fontWeight:"700"}}>· 추이 보기 ›</span></div>
-          <TrendSpark values={teamSeries} />
-          <div style={{display:"flex",flexDirection:"column",gap:"5px",marginTop:"auto"}}>
-            {ORG_GROUP_KEYS.map(k=>{ const pm=ORG_GROUPS[k].keys.flatMap(kk=>allData[kk].filter(isActiveMember)); const av=pm.length?Math.round(pm.reduce((x,m)=>x+calcRate(m.goals),0)/pm.length):0; return (
-              <div key={k} style={{display:"flex",alignItems:"center",gap:"6px",fontSize:"10px"}}>
-                <span style={{width:"34px",fontWeight:"700",color:"#4b5563"}}>{k}</span>
-                <div style={{flex:1,height:"4px",background:"#f3f4f8",borderRadius:"2px",overflow:"hidden"}}><div style={{height:"100%",width:`${Math.min(av,100)}%`,background:"#4f5ba6",borderRadius:"2px"}} /></div>
-                <span style={{width:"30px",textAlign:"right",fontWeight:"800"}}>{av}%</span>
-              </div>); })}
-          </div>
-        </div>
-        <div style={{flex:1,minWidth:0,minHeight:0,display:"flex",flexDirection:"column"}}>
-        <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"6px",flexShrink:0}}>
+        <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"6px"}}>
           <div style={{width:"3px",height:"14px",background:"#5b7db5",borderRadius:"2px"}} />
           <span style={{fontSize:"11px",fontWeight:"700",color:"#1e293b",letterSpacing:"0.5px"}}>2027년 목표 진행현황</span>
           <div style={{flex:1,height:"1px",background:"#cbd5ea"}} />
         </div>
-        <div style={{display:"flex",gap:"8px",flex:1,minHeight:0}}>
-          <div style={{flex:1,minWidth:0,background:"#fff",border:"1px solid #cbd5ea",borderTop:"3px solid #5b7db5",borderRadius:"7px",padding:"8px 12px",minHeight:0,overflowY:"auto",boxSizing:"border-box"}}>
-            <div style={{fontSize:"9px",fontWeight:"700",color:"#3f5c94",marginBottom:"6px",display:"flex",alignItems:"center",gap:"5px"}}>
-              <span style={{width:"8px",height:"8px",borderRadius:"2px",background:"#5b7db5",display:"inline-block"}} />
-              전략 목표 진행현황
-              <button onClick={()=>onManage&&onManage("전략")} style={{marginLeft:"auto",padding:"1px 9px",background:"#f1f5fb",border:"1px solid #cbd5ea",borderRadius:"8px",fontSize:"9px",color:"#3f5c94",cursor:"pointer",fontWeight:"700"}}>⚙ 목표 관리</button>
-            </div>
-            {STRATEGY_ITEMS.length===0&&emptyGoalBox("전략")}
-            {STRATEGY_ITEMS.map((item,i)=><ItemBar key={i} item={item} cat="전략" idx={i} isLast={i===STRATEGY_ITEMS.length-1} />)}
+        <div style={{overflowX:"auto"}}>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(5, minmax(190px,1fr))",gap:"10px"}}>
+            {dashOrder.map(id=>renderDashTile(id))}
           </div>
-          <div style={{flex:1,background:"#fff",border:"1px solid #c9e0d3",borderTop:"3px solid #5a9a7a",borderRadius:"7px",padding:"8px 12px",minHeight:0,overflowY:"auto",boxSizing:"border-box"}}>
-            <div style={{fontSize:"9px",fontWeight:"700",color:"#2f6b4f",marginBottom:"6px",display:"flex",alignItems:"center",gap:"5px"}}>
-              <span style={{width:"8px",height:"8px",borderRadius:"2px",background:"#5a9a7a",display:"inline-block"}} />
-              업무 목표 진행현황
-              <button onClick={()=>onManage&&onManage("업무")} style={{marginLeft:"auto",padding:"1px 9px",background:"#f1f7f3",border:"1px solid #c9e0d3",borderRadius:"8px",fontSize:"9px",color:"#2f6b4f",cursor:"pointer",fontWeight:"700"}}>⚙ 목표 관리</button>
-            </div>
-            {WORK_ITEMS.length===0&&emptyGoalBox("업무")}
-            {WORK_ITEMS.map((item,i)=><ItemBar key={i} item={item} cat="업무" idx={i} isLast={i===WORK_ITEMS.length-1} />)}
-          </div>
-        </div>
-        </div>
-       </div>
-      </div>
-
-      {/* ── 위젯 슬롯: 추후 위젯을 넣을 빈 칸 (높이는 팀 목표달성률 박스와 동일) ── */}
-      <div style={{padding:"0 16px 4px",flexShrink:0}}>
-        <div style={{display:"flex",gap:"10px",height:"250px"}}>
-          {DASH_WIDGET_SLOTS.map((slot,i)=>(
-            <div key={slot.id||i} style={{flex:1,minWidth:0,border:"1.5px dashed #cbd5e1",borderRadius:"8px",background:"#fafbfd",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"11px",color:"#94a3b8",boxSizing:"border-box"}}>
-              {slot.title||"위젯 빈 칸"}
-            </div>
-          ))}
         </div>
       </div>
 
