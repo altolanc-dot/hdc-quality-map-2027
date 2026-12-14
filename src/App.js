@@ -1857,20 +1857,26 @@ const dashTileBox = {height:DASH_TILE_H,minWidth:0,boxSizing:"border-box",backgr
 // ── 공지 타일: 타일 높이에 맞춰 줄 수를 계산해 항목 요약을 한 줄씩 표시 ──
 function NoticeTile({ text, onOpen }) {
   const bodyRef = useRef(null);
-  const [capacity, setCapacity] = useState(5);
+  const [avail, setAvail] = useState(100);
   const items = (text||"").split("\n").map(l=>l.replace(/^\s*[-•]\s*/,"").trim()).filter(Boolean);
   useEffect(()=>{
     const el = bodyRef.current;
     if(!el) return;
-    const calc = ()=> setCapacity(Math.max(1, Math.floor(el.clientHeight / 19)));
+    const calc = ()=> setAvail(el.clientHeight);
     calc();
     if(typeof ResizeObserver==="undefined") return;
     const ro = new ResizeObserver(calc);
     ro.observe(el);
     return ()=> ro.disconnect();
   },[]);
-  const truncated = items.length > capacity;
-  const shown = truncated ? items.slice(0, Math.max(0, capacity-1)) : items;
+  // 번호 항목(1. 2. …) 앞에는 한 칸 띄움
+  const gapOf = (t,i) => (i>0 && /^\d+\./.test(t)) ? 8 : 0;
+  const LINE = 19;
+  const fitCount = limit => { let used=0, k=0; for(let i=0;i<items.length;i++){ const need=used+gapOf(items[i],i)+LINE; if(need>limit) break; used=need; k++; } return k; };
+  const total = fitCount(avail);
+  const truncated = total < items.length;
+  const shownCount = truncated ? fitCount(avail - LINE) : items.length;
+  const shown = items.slice(0, shownCount);
   return (
     <div onClick={onOpen} title="클릭하면 공지사항 전체를 보고 수정할 수 있습니다" style={{...dashTileBox,cursor:"pointer",borderTop:"3px solid #b45309"}}>
       <div style={{fontSize:"9px",fontWeight:"700",color:"#92400e",marginBottom:"6px",display:"flex",alignItems:"center",gap:"5px",flexShrink:0}}>
@@ -1880,7 +1886,7 @@ function NoticeTile({ text, onOpen }) {
       <div ref={bodyRef} style={{flex:1,minHeight:0,overflow:"hidden"}}>
         {items.length===0 && <span style={{color:"#d3d8e5",fontSize:"11px"}}>등록된 공지사항이 없습니다.</span>}
         {shown.map((t,i)=>(
-          <div key={i} style={{fontSize:"12px",color:"#1b1f4b",lineHeight:"19px",height:"19px",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>· {t}</div>
+          <div key={i} style={{fontSize:"12px",color:"#1b1f4b",lineHeight:"19px",height:"19px",marginTop:gapOf(t,i)+"px",paddingLeft:/^\d+\./.test(t)?0:"12px",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>· {t}</div>
         ))}
         {truncated && (
           <div style={{fontSize:"11px",color:"#b45309",fontWeight:"700",lineHeight:"19px",height:"19px"}}>… 외 {items.length-shown.length}건 · 클릭하여 전체 보기</div>
