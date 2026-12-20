@@ -1194,7 +1194,9 @@ const AX_MAX = 3;
 const AX_TASK_MAX = 12;
 const axUid = () => `${Date.now()}-${Math.random().toString(36).slice(2,6)}`;
 const axBlank = () => ({id:axUid(), title:"", start:"", due:"", progress:0, tasks:[], log:[], asis:"", tobe:"", kpi:""});
-const axTaskBlank = () => ({id:axUid(), name:"", start:"", end:"", actual:0});
+const axAddDays = (ds, n) => { const d=new Date((ds||axToday())+"T00:00:00"); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const axTaskBlank = () => { const st=axToday(); return {id:axUid(), name:"", start:st, end:axAddDays(st,7), actual:0}; };
+const AX_ACTUAL_STEPS = [0,10,20,30,40,50,60,70,80,90,100];
 const axInp = {width:"100%",padding:"6px 8px",border:"1px solid #cbd5e1",borderRadius:"6px",fontSize:"12px",color:"#1e293b",background:"#fff",boxSizing:"border-box",fontFamily:"inherit",outline:"none",resize:"vertical",lineHeight:"1.5"};
 const axSec = {fontSize:"11px",fontWeight:"800",color:"#3b4468",margin:"14px 0 6px"};
 const AX_DETAIL = [
@@ -1322,7 +1324,8 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
   };
   // 입력 폼 내 작업·경과 편집
   const updTask = (id, patch) => setDraft(p=>({...p, tasks:(p.tasks||[]).map(t=>t.id===id?{...t,...patch}:t)}));
-  const addTask = () => setDraft(p=>({...p, tasks:[...(p.tasks||[]), axTaskBlank()]}));
+  const [focusTaskId, setFocusTaskId] = useState(null);
+  const addTask = () => { const t=axTaskBlank(); setFocusTaskId(t.id); setDraft(p=>({...p, tasks:[...(p.tasks||[]), t]})); };
   const delTask = id => setDraft(p=>({...p, tasks:(p.tasks||[]).filter(t=>t.id!==id)}));
   const addDraftLog = () => {
     if(!dlogNew.text.trim()) return;
@@ -1470,22 +1473,25 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
 
                   {/* 일정계획 (공정표) */}
                   <div style={axSec}>📊 일정계획 (공정표) — 작업별 계획 기간과 실적(%)을 입력하세요</div>
-                  <div style={{display:"grid",gridTemplateColumns:"1.6fr 1fr 1fr 80px 28px",gap:"6px",fontSize:"10px",color:"#64748b",marginBottom:"4px"}}>
+                  <div style={{display:"grid",gridTemplateColumns:"1.6fr 1fr 1fr 84px 28px",gap:"6px",fontSize:"10px",color:"#64748b",marginBottom:"4px"}}>
                     <span>작업명</span><span>시작</span><span>종료</span><span>실적(%)</span><span></span>
                   </div>
                   {(draft.tasks||[]).map(t=>(
-                    <div key={t.id} style={{display:"grid",gridTemplateColumns:"1.6fr 1fr 1fr 80px 28px",gap:"6px",marginBottom:"6px",alignItems:"center"}}>
-                      <input value={t.name} placeholder="예) 현황 정리" onChange={e=>updTask(t.id,{name:e.target.value})} style={axInp} />
+                    <div key={t.id} style={{display:"grid",gridTemplateColumns:"1.6fr 1fr 1fr 84px 28px",gap:"6px",marginBottom:"6px",alignItems:"center"}}>
+                      <input autoFocus={focusTaskId===t.id} value={t.name} placeholder="예) 현황 정리" onChange={e=>updTask(t.id,{name:e.target.value})}
+                        onKeyDown={e=>{ if(e.key==="Enter" && !e.nativeEvent.isComposing){ e.preventDefault(); addTask(); } }} style={axInp} />
                       <input type="date" value={t.start||""} onChange={e=>updTask(t.id,{start:e.target.value})} style={axInp} />
                       <input type="date" value={t.end||""} onChange={e=>updTask(t.id,{end:e.target.value})} style={axInp} />
-                      <input type="number" min={0} max={100} value={t.actual??0} onChange={e=>updTask(t.id,{actual:Math.max(0,Math.min(100,Number(e.target.value)||0))})} style={axInp} />
-                      <button onClick={()=>delTask(t.id)} style={{background:"none",border:"none",color:"#c0703a",cursor:"pointer",fontSize:"13px"}}>✕</button>
+                      <select value={t.actual??0} onChange={e=>updTask(t.id,{actual:Number(e.target.value)})} style={axInp}>
+                        {(AX_ACTUAL_STEPS.includes(t.actual??0) ? AX_ACTUAL_STEPS : [...AX_ACTUAL_STEPS, t.actual].sort((a,b)=>a-b)).map(v=><option key={v} value={v}>{v}%</option>)}
+                      </select>
+                      <button onClick={()=>delTask(t.id)} title="이 작업 삭제" style={{background:"none",border:"none",color:"#c0703a",cursor:"pointer",fontSize:"13px"}}>✕</button>
                     </div>
                   ))}
                   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"8px"}}>
                     <button onClick={addTask} disabled={(draft.tasks||[]).length>=AX_TASK_MAX}
                       style={{padding:"4px 12px",background:"#fff",border:"1px dashed #94a3b8",borderRadius:"6px",fontSize:"11px",color:"#334155",cursor:"pointer",fontWeight:"600"}}>+ 작업 추가</button>
-                    <span style={{fontSize:"10px",color:"#94a3b8"}}>작업 {(draft.tasks||[]).length} / {AX_TASK_MAX}</span>
+                    <span style={{fontSize:"10px",color:"#94a3b8"}}>작업 {(draft.tasks||[]).length} / {AX_TASK_MAX} · 작업명에서 Enter를 누르면 다음 작업이 추가됩니다</span>
                   </div>
                   <AXGantt tasks={draft.tasks||[]} color={color} />
 
