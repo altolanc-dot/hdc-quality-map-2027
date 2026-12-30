@@ -1190,7 +1190,6 @@ function AIWorkModal({ onClose }) {
 
 // ── AX 전환과제: 조직도 → 개인 클릭 → 과제 (일정 공정표 · 추진경과 공유) ──────────
 const AX_COL = 'ax2027';
-const AX_MAX = 3;
 const AX_TASK_MAX = 12;
 const axUid = () => `${Date.now()}-${Math.random().toString(36).slice(2,6)}`;
 const axBlank = () => ({id:axUid(), title:"", start:"", due:"", progress:0, tasks:[], log:[], asis:"", tobe:"", kpi:""});
@@ -1395,7 +1394,7 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
                               </div>
                               <div style={{marginTop:"5px"}}>
                                 {its.length>0 ? (
-                                  its.slice(0,3).map((x,xi)=>(
+                                  its.map((x,xi)=>(
                                     <div key={x.id} style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"2px"}}>
                                       <div style={{flex:1,minWidth:0,fontSize:"11px",color:"#334155",fontWeight:"600",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{xi+1}. {x.title}</div>
                                       <span style={{flexShrink:0,width:"40px",textAlign:"right",fontSize:"11px",fontWeight:"800",color:gc}}>{axProg(x)}%</span>
@@ -1421,10 +1420,10 @@ function AXModal({ onClose, orderMap={}, onOrder }) {
                 {PHOTOS[view.name]&&<img src={PHOTOS[view.name]} alt={view.name} style={{width:"46px",height:"58px",objectFit:"cover",borderRadius:"5px",border:"1px solid #dfe3ec"}} />}
                 <div style={{flex:1}}>
                   <div style={{fontSize:"15px",fontWeight:"800",color:"#1b1f4b"}}>{view.name} {pInfo.role&&<span style={{fontSize:"11px",color,fontWeight:"700"}}>· {pInfo.role}</span>}</div>
-                  <div style={{fontSize:"11px",color:"#64748b",marginTop:"2px"}}>{pInfo.g} 파트 · 작성 {items.length} / {AX_MAX}건{items.length>0&&` · 평균 진행률 ${axAvg(items)}%`}</div>
+                  <div style={{fontSize:"11px",color:"#64748b",marginTop:"2px"}}>{pInfo.g} 파트 · 작성 {items.length}건{items.length>0&&` · 평균 진행률 ${axAvg(items)}%`}</div>
                 </div>
-                <button onClick={()=>setDraft(axBlank())} disabled={items.length>=AX_MAX||!!draft}
-                  style={{padding:"7px 14px",background:items.length>=AX_MAX||draft?"#cbd5e1":color,border:"none",borderRadius:"8px",fontSize:"12px",color:"#fff",fontWeight:"700",cursor:items.length>=AX_MAX||draft?"default":"pointer"}}>
+                <button onClick={()=>setDraft(axBlank())} disabled={!!draft}
+                  style={{padding:"7px 14px",background:draft?"#cbd5e1":color,border:"none",borderRadius:"8px",fontSize:"12px",color:"#fff",fontWeight:"700",cursor:draft?"default":"pointer"}}>
                   + 과제 추가
                 </button>
               </div>
@@ -2688,6 +2687,8 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage, orderMap={
                       const m=allData[r._pk][mi];
                       const rate=m?calcRate(m.goals):0;
                       const tasks=allWork[r.name]||[];
+                      const axCnt=(axAll[r.name]||[]).length;
+                      const openCnt=tasks.filter(t=>t.상태!=="완료").length;
                       const ld=(()=>{
                         const logs=tasks.flatMap(t=>t.이력||[]).map(l=>l.시각||"").filter(Boolean).sort().reverse()[0];
                         const str=logs||(tasks.filter(x=>x.접수일).sort((a,b)=>b.접수일.localeCompare(a.접수일))[0]||{}).접수일;
@@ -2702,25 +2703,20 @@ function Dashboard({ allData, allWork, onNavigate, defs=[], onManage, orderMap={
                           style={{outline:dOut(pk,r),display:"flex",alignItems:"center",gap:"9px",padding:"8px",border:"1px solid #e6e9f1",borderRadius:"8px",background:"#fff",cursor:"pointer",minHeight:fs(52,3.8,92),boxSizing:"border-box",transition:"all 0.12s"}}>
                           <img src={PHOTOS[r.name]} alt={r.name} style={{width:fs(30,2.42,58),height:fs(38,3.05,73),objectFit:"cover",borderRadius:"4px",border:"1px solid #dfe3ec",flexShrink:0}} />
                           <div style={{minWidth:0,flex:1,display:"flex",alignItems:"center",justifyContent:"space-between",columnGap:fs(8,0.9,16)}}>
-                            <div style={{display:"flex",flexDirection:"column",gap:"3px",flexShrink:0}}>
-                              <div style={{display:"flex",alignItems:"center",gap:"5px",whiteSpace:"nowrap"}}>
+                            <div style={{display:"flex",flexDirection:"column",gap:"3px",minWidth:0,flex:1}}>
+                              <div style={{display:"flex",alignItems:"center",gap:"5px",flexWrap:"wrap",rowGap:"3px"}}>
                                 <span style={{fontSize:fs(12,0.95,21),fontWeight:"800",color:"#1b1f4b"}}>{r.name}</span>
                                 {r.role&&<span style={{fontSize:fs(7,0.47,11),fontWeight:"700",color:pd.color,background:pd.color+"18",border:`1px solid ${pd.color}50`,padding:"0 6px",borderRadius:"8px"}}>{r.role}</span>}
                                 {r.note&&<span style={{fontSize:fs(7,0.47,11),fontWeight:"700",color:"#78716c",background:"#e7e5e4",padding:"0 6px",borderRadius:"8px"}}>{r.note}</span>}
+                                <span style={{display:"inline-flex",alignItems:"baseline",gap:"8px",marginLeft:"auto",whiteSpace:"nowrap"}}>
+                                  <span style={{display:"inline-flex",alignItems:"baseline",gap:"3px"}}><span style={{fontSize:fs(8,0.53,12),color:"#4b5580"}}>목표달성</span><b style={{fontSize:fs(12,0.95,21),fontWeight:"800",color:rc(rate),lineHeight:1.1}}>{rate}%</b></span>
+                                  <span style={{display:"inline-flex",alignItems:"baseline",gap:"3px"}}><span style={{fontSize:fs(8,0.53,12),color:"#4b5580"}}>AX과제</span><b style={{fontSize:fs(12,0.95,21),fontWeight:"800",color:"#1b1f4b",lineHeight:1.1}}>{axCnt}</b></span>
+                                  <span style={{display:"inline-flex",alignItems:"baseline",gap:"3px"}}><span style={{fontSize:fs(8,0.53,12),color:"#4b5580"}}>업무</span><b style={{fontSize:fs(12,0.95,21),fontWeight:"800",color:openCnt>0?"#c0703a":"#2f6b4f",lineHeight:1.1}}>{openCnt}</b></span>
+                                </span>
                               </div>
                               <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px",whiteSpace:"nowrap"}}>
                                 <span style={{fontSize:fs(8,0.53,12),color:"#4b5580"}}>업데이트</span>
                                 <span style={{fontSize:fs(8,0.53,12),color:"#4b5580"}}>{ld.replace("-","/")}</span>
-                              </span>
-                            </div>
-                            <div style={{display:"flex",alignItems:"baseline",justifyContent:"flex-end",columnGap:fs(10,1.2,24),whiteSpace:"nowrap"}}>
-                              <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px"}}>
-                                <span style={{fontSize:fs(8,0.53,12),color:"#4b5580"}}>목표달성</span>
-                                <b style={{fontSize:fs(12,0.95,21),fontWeight:"800",color:rc(rate),lineHeight:1.1}}>{rate}%</b>
-                              </span>
-                              <span style={{display:"inline-flex",alignItems:"baseline",gap:"4px"}}>
-                                <span style={{fontSize:fs(8,0.53,12),color:"#4b5580"}}>업무</span>
-                                <b style={{fontSize:fs(12,0.95,21),fontWeight:"800",color:tasks.filter(t=>t.상태!=="완료").length>0?"#c0703a":"#2f6b4f",lineHeight:1.1}}>{tasks.filter(t=>t.상태!=="완료").length}</b>
                               </span>
                             </div>
                           </div>
